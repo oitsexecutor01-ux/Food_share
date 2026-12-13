@@ -1,8 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import notificationService from '../api/notificationService';
-import { useAuth } from './AuthContext';
-
-const NotificationContext = createContext(null);
+import { NotificationContext, useAuth } from './contextHooks';
 
 export function NotificationProvider({ children }) {
   const { isAuthenticated } = useAuth();
@@ -30,11 +28,50 @@ export function NotificationProvider({ children }) {
   }, [isAuthenticated]);
 
   useEffect(() => {
-    fetchNotifications();
     if (!isAuthenticated) return undefined;
 
-    const timer = setInterval(fetchNotifications, 45000);
-    return () => clearInterval(timer);
+    let timer = null;
+
+    const startPolling = () => {
+      if (timer) return;
+      timer = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          fetchNotifications();
+        }
+      }, 45000);
+    };
+
+    const stopPolling = () => {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchNotifications();
+        startPolling();
+      } else {
+        stopPolling();
+      }
+    };
+
+    // Defer initial fetch to microtask so state updates don't run synchronously in effect
+    const initTimer = setTimeout(() => {
+      if (document.visibilityState === 'visible') {
+        fetchNotifications();
+        startPolling();
+      }
+    }, 0);
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearTimeout(initTimer);
+      stopPolling();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, [isAuthenticated, fetchNotifications]);
 
   const markAsRead = useCallback(async (id) => {
@@ -69,12 +106,4 @@ export function NotificationProvider({ children }) {
       {children}
     </NotificationContext.Provider>
   );
-}
-
-export function useNotifications() {
-  const ctx = useContext(NotificationContext);
-  if (!ctx) {
-    throw new Error('useNotifications must be used inside a NotificationProvider');
-  }
-  return ctx;
 }

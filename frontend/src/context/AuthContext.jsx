@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import authService from '../api/authService';
 import {
   getApiErrorMessage,
@@ -6,13 +6,9 @@ import {
   UNAUTHORIZED_EVENT,
   USER_STORAGE_KEY,
 } from '../api/axiosClient';
+import { AuthContext } from './contextHooks';
 
-const AuthContext = createContext(null);
 const FOCUS_SYNC_COOLDOWN_MS = 3000;
-
-export function getDashboardPath(role) {
-  return role === 'Admin' ? '/admin' : '/dashboard';
-}
 
 function readStoredUser() {
   try {
@@ -172,12 +168,4 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error('useAuth must be used inside an AuthProvider');
-  }
-  return ctx;
 }

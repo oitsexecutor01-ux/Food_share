@@ -73,7 +73,10 @@ export default function AdminDashboardPage() {
   }, []);
 
   useEffect(() => {
-    loadAdminData();
+    const timer = setTimeout(() => {
+      loadAdminData();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadAdminData]);
 
   const handleToggleUser = async () => {

@@ -1,22 +1,42 @@
-import { createContext, useCallback, useContext, useState } from 'react';
+import { useCallback, useState } from 'react';
 import foodService from '../api/foodService';
 import { getApiErrorMessage } from '../api/axiosClient';
 import { normalizeFood } from '../utils/formatters';
-
-const FoodContext = createContext(null);
+import { FoodContext } from './contextHooks';
 
 export function FoodProvider({ children }) {
   const [foods, setFoods] = useState([]);
   const [foodsLoading, setFoodsLoading] = useState(false);
+  const [foodsLoadingMore, setFoodsLoadingMore] = useState(false);
   const [foodsError, setFoodsError] = useState('');
+  const [pagination, setPagination] = useState({
+    page: 1,
+    pages: 1,
+    total: 0,
+  });
 
-  const fetchFoods = useCallback(async (params = {}) => {
-    setFoodsLoading(true);
+  const fetchFoods = useCallback(async (params = {}, options = {}) => {
+    const append = Boolean(options?.append);
+    if (append) {
+      setFoodsLoadingMore(true);
+    } else {
+      setFoodsLoading(true);
+    }
     setFoodsError('');
     try {
       const data = await foodService.getFoods(params);
       const normalized = (data?.foods || []).map(normalizeFood);
-      setFoods(normalized);
+      setFoods((prev) => {
+        if (!append) return normalized;
+        const existingIds = new Set(prev.map((item) => item.id));
+        const nextItems = normalized.filter((item) => !existingIds.has(item.id));
+        return [...prev, ...nextItems];
+      });
+      setPagination({
+        page: data?.page || 1,
+        pages: data?.pages || 1,
+        total: typeof data?.total === 'number' ? data.total : normalized.length,
+      });
       return normalized;
     } catch (error) {
       const msg = getApiErrorMessage(error, 'Failed to load food listings.');
@@ -24,6 +44,7 @@ export function FoodProvider({ children }) {
       return [];
     } finally {
       setFoodsLoading(false);
+      setFoodsLoadingMore(false);
     }
   }, []);
 
@@ -51,7 +72,9 @@ export function FoodProvider({ children }) {
       value={{
         foods,
         foodsLoading,
+        foodsLoadingMore,
         foodsError,
+        pagination,
         fetchFoods,
         createFoodListing,
         updateFoodListing,
@@ -61,12 +84,4 @@ export function FoodProvider({ children }) {
       {children}
     </FoodContext.Provider>
   );
-}
-
-export function useFood() {
-  const ctx = useContext(FoodContext);
-  if (!ctx) {
-    throw new Error('useFood must be used inside a FoodProvider');
-  }
-  return ctx;
 }

@@ -176,6 +176,7 @@ export const getReceivedRequests = async (req, res, next) => {
 
     const [requests, total] = await Promise.all([
       FoodRequest.find({ donor: req.user._id })
+        .select('-pickupCode')
         .populate('food', 'name category quantity unit pickupLocation status expiryDate image')
         .populate('receiver', 'name organization phone email location')
         .sort({ createdAt: -1 })
@@ -259,9 +260,11 @@ export const updateRequestStatus = async (req, res, next) => {
         });
       }
 
+      const pickupCode = String(Math.floor(1000 + Math.random() * 9000));
+
       const claimed = await FoodRequest.findOneAndUpdate(
         { _id: foodRequest._id, status: 'Pending' },
-        { $set: { status: 'Accepted' } },
+        { $set: { status: 'Accepted', pickupCode } },
         { new: true }
       );
       if (!claimed) {
@@ -277,7 +280,7 @@ export const updateRequestStatus = async (req, res, next) => {
         recipient: foodRequest.receiver,
         type: 'request_accepted',
         title: 'Food Request Accepted',
-        message: `Your request for "${food.name}" (${foodRequest.quantityRequested} ${food.unit}) was accepted!`,
+        message: `Your request for "${food.name}" (${foodRequest.quantityRequested} ${food.unit}) was accepted! Pickup PIN: ${pickupCode}. Share this 4-digit PIN with the donor at handoff.`,
         relatedFood: food._id,
         relatedRequest: foodRequest._id,
       });
@@ -311,6 +314,22 @@ export const updateRequestStatus = async (req, res, next) => {
           success: false,
           message: 'Request must be Accepted before marking as Collected.',
         });
+      }
+
+      if (foodRequest.pickupCode && req.user.role !== 'Admin') {
+        const providedCode = String(req.body.pickupCode || '').trim();
+        if (!providedCode) {
+          return res.status(400).json({
+            success: false,
+            message: 'Pickup verification PIN is required to complete collection.',
+          });
+        }
+        if (providedCode !== foodRequest.pickupCode) {
+          return res.status(400).json({
+            success: false,
+            message: 'Invalid pickup verification PIN. Please ask the receiver for their 4-digit PIN.',
+          });
+        }
       }
 
       const claimedReq = await FoodRequest.findOneAndUpdate(

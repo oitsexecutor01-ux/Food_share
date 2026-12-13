@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, CheckCheck, Clock } from 'lucide-react';
-import { useNotifications } from '../../context/NotificationContext';
+import { useNotifications } from '../../context/contextHooks';
 import { formatRelativeTime } from '../../utils/formatters';
 
 export default function NotificationBell() {

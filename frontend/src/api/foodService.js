@@ -11,6 +11,11 @@ const foodService = {
     return data;
   },
 
+  async getPublicStats() {
+    const { data } = await axiosClient.get('/foods/stats');
+    return data;
+  },
+
   async getFoodById(id, params = {}) {
     const cleanParams = Object.fromEntries(
       Object.entries(params).filter(

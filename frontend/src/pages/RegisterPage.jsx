@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import PublicLayout from '../components/layout/PublicLayout';
 import FormInput from '../components/ui/FormInput';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/contextHooks';
 import { getApiErrorMessage } from '../api/axiosClient';
 
 export default function RegisterPage() {

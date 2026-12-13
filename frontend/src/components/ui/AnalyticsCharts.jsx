@@ -61,19 +61,19 @@ function BarChartCard({ title, subtitle, items, valueKey = 'quantity', secondary
 function CategoryDonutCard({ items }) {
   const total = items.reduce((sum, item) => sum + Number(item.count || 0), 0);
 
-  let cumulativePct = 0;
-  const segments = items.map((item, idx) => {
+  const segments = items.reduce((acc, item, idx) => {
     const pct = total > 0 ? (item.count / total) * 100 : 0;
-    const start = cumulativePct;
-    cumulativePct += pct;
-    return {
+    const start = acc.length > 0 ? acc[acc.length - 1].end : 0;
+    const end = start + pct;
+    acc.push({
       ...item,
       color: CATEGORY_COLORS[idx % CATEGORY_COLORS.length],
       pct: Math.round(pct),
       start,
-      end: cumulativePct,
-    };
-  });
+      end,
+    });
+    return acc;
+  }, []);
 
   const gradientStops = segments
     .map((seg) => `${seg.color} ${seg.start}% ${seg.end}%`)

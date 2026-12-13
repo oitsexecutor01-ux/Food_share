@@ -26,6 +26,9 @@ export const createFood = async (req, res, next) => {
       preparedDate,
       expiryDate,
       pickupLocation,
+      city,
+      state,
+      pincode,
       latitude,
       longitude,
       storageCondition,
@@ -93,6 +96,9 @@ export const createFood = async (req, res, next) => {
       preparedDate: prep,
       expiryDate: expiry,
       pickupLocation,
+      city: city?.trim() || '',
+      state: state?.trim() || '',
+      pincode: pincode?.trim() || '',
       coordinates: parsedCoords,
       storageCondition: storageCondition || 'Room Temperature',
       packagingType: packagingType || 'Sealed Food-Grade Container',
@@ -129,6 +135,9 @@ export const getFoods = async (req, res, next) => {
       search,
       category,
       location,
+      city,
+      state,
+      pincode,
       status,
       donor,
       lat,
@@ -166,6 +175,27 @@ export const getFoods = async (req, res, next) => {
       };
     }
 
+    if (city && city.trim()) {
+      filter.city = {
+        $regex: escapeRegex(city.trim()),
+        $options: 'i',
+      };
+    }
+
+    if (state && state.trim()) {
+      filter.state = {
+        $regex: escapeRegex(state.trim()),
+        $options: 'i',
+      };
+    }
+
+    if (pincode && pincode.trim()) {
+      filter.pincode = {
+        $regex: escapeRegex(pincode.trim()),
+        $options: 'i',
+      };
+    }
+
     if (donor) {
       if (!mongoose.Types.ObjectId.isValid(donor)) {
         return res.status(400).json({
@@ -183,6 +213,9 @@ export const getFoods = async (req, res, next) => {
         { description: regex },
         { category: regex },
         { pickupLocation: regex },
+        { city: regex },
+        { state: regex },
+        { pincode: regex },
       ];
     }
 
@@ -249,6 +282,54 @@ export const getFoods = async (req, res, next) => {
       page: pageNum,
       pages: Math.ceil(total / limitNum),
       foods: pagedFoods,
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+// @desc    Get public community impact statistics for landing page
+// @route   GET /api/foods/stats
+// @access  Public
+export const getPublicStats = async (_req, res, next) => {
+  try {
+    await runExpiryCheck().catch(() => {});
+
+    const [
+      totalDonations,
+      availableListings,
+      collectedStats,
+      activeDonors,
+    ] = await Promise.all([
+      Food.countDocuments(),
+      Food.countDocuments({ status: 'Available' }),
+      FoodRequest.aggregate([
+        { $match: { status: 'Collected' } },
+        {
+          $group: {
+            _id: null,
+            completedPickups: { $sum: 1 },
+            totalMealsSaved: { $sum: '$quantityRequested' },
+          },
+        },
+      ]),
+      User.countDocuments({ role: 'Donor', isBlocked: { $ne: true } }),
+    ]);
+
+    const summary = collectedStats[0] || {
+      completedPickups: 0,
+      totalMealsSaved: 0,
+    };
+
+    return res.status(200).json({
+      success: true,
+      stats: {
+        totalDonations,
+        availableListings,
+        completedPickups: summary.completedPickups || 0,
+        totalMealsSaved: summary.totalMealsSaved || 0,
+        activeDonors,
+      },
     });
   } catch (error) {
     return next(error);
@@ -343,6 +424,9 @@ export const updateFood = async (req, res, next) => {
       preparedDate,
       expiryDate,
       pickupLocation,
+      city,
+      state,
+      pincode,
       latitude,
       longitude,
       storageCondition,
@@ -406,6 +490,9 @@ export const updateFood = async (req, res, next) => {
       }
     }
     if (pickupLocation !== undefined) food.pickupLocation = pickupLocation;
+    if (city !== undefined) food.city = city.trim();
+    if (state !== undefined) food.state = state.trim();
+    if (pincode !== undefined) food.pincode = pincode.trim();
     if (storageCondition !== undefined) food.storageCondition = storageCondition;
     if (packagingType !== undefined) food.packagingType = packagingType;
     if (allergens !== undefined) food.allergens = allergens;

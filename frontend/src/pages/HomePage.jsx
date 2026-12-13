@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
@@ -9,9 +9,11 @@ import {
   HandHeart,
   Leaf,
   MapPin,
+  PackageCheck,
   ShieldCheck,
   Sparkles,
   Truck,
+  Users,
   Utensils,
 } from 'lucide-react';
 import PublicLayout from '../components/layout/PublicLayout';
@@ -20,8 +22,8 @@ import {
   AwarenessIllustration,
   HeroIllustration,
 } from '../components/illustrations/HeroIllustration';
-import { useFood } from '../context/FoodContext';
-import { getDashboardPath, useAuth } from '../context/AuthContext';
+import foodService from '../api/foodService';
+import { getDashboardPath, useAuth, useFood } from '../context/contextHooks';
 
 const AWARENESS_STATS = [
   {
@@ -65,12 +67,61 @@ const HOW_IT_WORKS_STEPS = [
 export default function HomePage() {
   const { foods, foodsLoading, foodsError, fetchFoods } = useFood();
   const { isAuthenticated, user } = useAuth();
+  const [impactStats, setImpactStats] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(true);
 
   useEffect(() => {
     fetchFoods({ status: 'Available', limit: 3 });
   }, [fetchFoods]);
 
+  useEffect(() => {
+    let active = true;
+    foodService
+      .getPublicStats()
+      .then((data) => {
+        if (active && data?.stats) {
+          setImpactStats(data.stats);
+        }
+      })
+      .catch(() => {
+        // Keep landing page resilient if stats endpoint is unavailable
+      })
+      .finally(() => {
+        if (active) setStatsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const featuredFoods = foods.filter((item) => item.status === 'Available').slice(0, 3);
+
+  const liveMetrics = [
+    {
+      label: 'Meals & Portions Saved',
+      value: impactStats?.totalMealsSaved ?? 0,
+      icon: Utensils,
+      accent: 'text-emerald-700 bg-emerald-50 border-emerald-100',
+    },
+    {
+      label: 'Completed Pickups',
+      value: impactStats?.completedPickups ?? 0,
+      icon: PackageCheck,
+      accent: 'text-sky-700 bg-sky-50 border-sky-100',
+    },
+    {
+      label: 'Active Food Donors',
+      value: impactStats?.activeDonors ?? 0,
+      icon: Users,
+      accent: 'text-amber-700 bg-amber-50 border-amber-100',
+    },
+    {
+      label: 'Available Listings Now',
+      value: impactStats?.availableListings ?? 0,
+      icon: Leaf,
+      accent: 'text-teal-700 bg-teal-50 border-teal-100',
+    },
+  ];
 
   return (
     <PublicLayout>
@@ -143,6 +194,46 @@ export default function HomePage() {
 
           <div className="animate-fade-up">
             <HeroIllustration />
+          </div>
+        </div>
+      </section>
+
+      {/* Live Community Impact Strip */}
+      <section className="border-y border-slate-200 bg-white py-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mb-4 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+              Live Community Impact
+            </span>
+            <span className="text-xs text-slate-500">
+              Real-time totals from FoodShare rescues
+            </span>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {liveMetrics.map(({ label, value, icon: Icon, accent }) => (
+              <div
+                key={label}
+                className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 transition-colors hover:border-emerald-200 hover:bg-emerald-50/30"
+              >
+                <div
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${accent}`}
+                >
+                  <Icon className="h-5 w-5" />
+                </div>
+                <div>
+                  {statsLoading ? (
+                    <div className="h-7 w-14 animate-pulse rounded-md bg-slate-200" />
+                  ) : (
+                    <p className="text-2xl font-extrabold tracking-tight text-slate-900">
+                      {value.toLocaleString()}
+                    </p>
+                  )}
+                  <p className="text-xs font-medium text-slate-600">{label}</p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>

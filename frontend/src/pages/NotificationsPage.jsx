@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, Check, CheckCheck, Clock } from 'lucide-react';
 import DashboardLayout from '../components/layout/DashboardLayout';
-import { useNotifications } from '../context/NotificationContext';
+import { useNotifications } from '../context/contextHooks';
 import { formatDateTime } from '../utils/formatters';
 
 export default function NotificationsPage() {

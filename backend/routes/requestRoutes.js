@@ -54,6 +54,11 @@ router.put(
       .withMessage('Status is required.')
       .isIn(['Accepted', 'Rejected', 'Collected'])
       .withMessage('Status must be Accepted, Rejected, or Collected.'),
+    body('pickupCode')
+      .optional({ values: 'falsy' })
+      .trim()
+      .isLength({ min: 4, max: 4 })
+      .withMessage('Pickup PIN must be 4 digits.'),
   ],
   validateRequest,
   updateRequestStatus

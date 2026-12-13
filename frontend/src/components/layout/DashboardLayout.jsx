@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Menu, PlusCircle } from 'lucide-react';
 import Sidebar from './Sidebar';
 import NotificationBell from '../ui/NotificationBell';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/contextHooks';
 
 export default function DashboardLayout({ title, subtitle, children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);

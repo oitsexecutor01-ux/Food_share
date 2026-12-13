@@ -5,6 +5,7 @@ import {
   deleteFood,
   getFoodById,
   getFoods,
+  getPublicStats,
   reportFood,
   updateFood,
 } from '../controllers/foodController.js';
@@ -24,6 +25,8 @@ import { REPORT_REASONS } from '../models/Report.js';
 const router = express.Router();
 
 router.get('/', getFoods);
+
+router.get('/stats', getPublicStats);
 
 router.get(
   '/:id',

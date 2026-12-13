@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { Leaf, Mail, MapPin, Phone } from 'lucide-react';
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 export default function Footer() {
   return (
     <footer className="border-t border-slate-200 bg-white">
@@ -103,7 +105,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-slate-100 pt-6 text-xs text-slate-500 sm:flex-row">
-          <p>© {new Date().getFullYear()} FoodShare — Food Waste Management Project.</p>
+          <p>© {CURRENT_YEAR} FoodShare — Food Waste Management Project.</p>
           <p className="font-medium text-emerald-700">
             Every meal saved helps nourish a neighbor and protect our planet.
           </p>

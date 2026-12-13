@@ -32,8 +32,7 @@ const FoodMapView = lazy(() => import('../components/ui/FoodMapView'));
 import foodService from '../api/foodService';
 import requestService from '../api/requestService';
 import { getApiErrorMessage } from '../api/axiosClient';
-import { useAuth } from '../context/AuthContext';
-import { useFood } from '../context/FoodContext';
+import { useAuth, useFood } from '../context/contextHooks';
 import { FOOD_CATEGORIES } from '../data/mockData';
 import {
   getExpiryCountdown,
@@ -82,19 +81,21 @@ export default function FoodDetailsPage() {
   const [reportDetails, setReportDetails] = useState('');
   const [reporting, setReporting] = useState(false);
 
+  const userRole = user?.role;
+  const userLat = user?.coordinates?.latitude;
+  const userLng = user?.coordinates?.longitude;
+
   const loadDetails = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
       const coordsParams =
-        user?.coordinates?.latitude && user?.coordinates?.longitude
-          ? { lat: user.coordinates.latitude, lng: user.coordinates.longitude }
-          : {};
+        userLat && userLng ? { lat: userLat, lng: userLng } : {};
       const data = await foodService.getFoodById(id, coordsParams);
       const normalized = normalizeFood(data.food);
       setFood(normalized);
 
-      if (isAuthenticated && user?.role === 'Receiver') {
+      if (isAuthenticated && userRole === 'Receiver') {
         try {
           const reqData = await requestService.getMyRequests();
           const match = (reqData?.requests || []).find(
@@ -114,10 +115,13 @@ export default function FoodDetailsPage() {
     } finally {
       setLoading(false);
     }
-  }, [id, isAuthenticated, user?.role, user?.coordinates]);
+  }, [id, isAuthenticated, userRole, userLat, userLng]);
 
   useEffect(() => {
-    loadDetails();
+    const timer = setTimeout(() => {
+      loadDetails();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadDetails]);
 
   const isOwner =

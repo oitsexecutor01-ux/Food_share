@@ -16,8 +16,12 @@ const requestService = {
     return data;
   },
 
-  async updateRequestStatus(id, status) {
-    const { data } = await axiosClient.put(`/requests/${id}/status`, { status });
+  async updateRequestStatus(id, status, pickupCode) {
+    const payload = { status };
+    if (pickupCode) {
+      payload.pickupCode = pickupCode;
+    }
+    const { data } = await axiosClient.put(`/requests/${id}/status`, payload);
     return data;
   },
 

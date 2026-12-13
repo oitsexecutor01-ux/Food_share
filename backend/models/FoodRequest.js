@@ -41,6 +41,11 @@ const foodRequestSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    pickupCode: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     status: {
       type: String,
       enum: {

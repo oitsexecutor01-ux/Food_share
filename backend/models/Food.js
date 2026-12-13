@@ -76,6 +76,24 @@ const foodSchema = new mongoose.Schema(
       trim: true,
       maxlength: [300, 'Pickup location cannot exceed 300 characters'],
     },
+    city: {
+      type: String,
+      trim: true,
+      maxlength: [100, 'City cannot exceed 100 characters'],
+      default: '',
+    },
+    state: {
+      type: String,
+      trim: true,
+      maxlength: [100, 'State cannot exceed 100 characters'],
+      default: '',
+    },
+    pincode: {
+      type: String,
+      trim: true,
+      maxlength: [10, 'Pincode cannot exceed 10 characters'],
+      default: '',
+    },
     coordinates: {
       latitude: { type: Number, default: null },
       longitude: { type: Number, default: null },
@@ -155,6 +173,7 @@ foodSchema.pre('save', function setInitialQty(next) {
 });
 
 foodSchema.index({ status: 1, category: 1, expiryDate: 1 });
+foodSchema.index({ state: 1, city: 1, pincode: 1 });
 foodSchema.index({ donor: 1, createdAt: -1 });
 foodSchema.index({ isFlagged: 1, status: 1 });
 

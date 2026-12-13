@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   Filter,
@@ -15,10 +15,14 @@ import {
 import PublicLayout from '../components/layout/PublicLayout';
 import FoodCard from '../components/ui/FoodCard';
 import { FOOD_CATEGORIES } from '../data/mockData';
+import {
+  INDIAN_STATES,
+  getCitiesByState,
+  getStateByCity,
+} from '../data/indianLocations';
 
 const FoodMapView = lazy(() => import('../components/ui/FoodMapView'));
-import { useFood } from '../context/FoodContext';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, useFood } from '../context/contextHooks';
 
 const STATUS_FILTERS = [
   'All',
@@ -37,19 +41,55 @@ const RADIUS_OPTIONS = [
   { label: 'Within 50 km', value: '50' },
 ];
 
-export default function FoodListingPage() {
-  const { foods, foodsLoading, foodsError, fetchFoods } = useFood();
-  const { user } = useAuth();
+const PAGE_LIMIT = 9;
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [locationFilter, setLocationFilter] = useState(
-    () => (user?.role === 'Receiver' ? user?.location || '' : '')
+export default function FoodListingPage() {
+  const {
+    foods,
+    foodsLoading,
+    foodsLoadingMore,
+    foodsError,
+    pagination,
+    fetchFoods,
+  } = useFood();
+  const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [searchQuery, setSearchQuery] = useState(
+    () => searchParams.get('search') || ''
   );
-  const [selectedCategory, setSelectedCategory] = useState('All');
-  const [selectedStatus, setSelectedStatus] = useState('Available');
-  const [radiusKm, setRadiusKm] = useState('');
-  const [sortBy, setSortBy] = useState('newest');
-  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'map'
+  const [locationFilter, setLocationFilter] = useState(() => {
+    const paramLocation = searchParams.get('location');
+    if (paramLocation !== null) return paramLocation;
+    if (searchParams.toString() === '' && user?.role === 'Receiver') {
+      return user?.location || '';
+    }
+    return '';
+  });
+  const [selectedState, setSelectedState] = useState(
+    () => searchParams.get('state') || ''
+  );
+  const [selectedCity, setSelectedCity] = useState(
+    () => searchParams.get('city') || ''
+  );
+  const [pincodeFilter, setPincodeFilter] = useState(
+    () => searchParams.get('pincode') || ''
+  );
+  const [selectedCategory, setSelectedCategory] = useState(
+    () => searchParams.get('category') || 'All'
+  );
+  const [selectedStatus, setSelectedStatus] = useState(
+    () => searchParams.get('status') || 'Available'
+  );
+  const [radiusKm, setRadiusKm] = useState(
+    () => searchParams.get('radiusKm') || ''
+  );
+  const [sortBy, setSortBy] = useState(
+    () => searchParams.get('sort') || 'newest'
+  );
+  const [viewMode, setViewMode] = useState(() =>
+    searchParams.get('view') === 'map' ? 'map' : 'grid'
+  ); // 'grid' | 'map'
   const [userCoords, setUserCoords] = useState(() =>
     user?.coordinates?.latitude && user?.coordinates?.longitude
       ? user.coordinates
@@ -57,31 +97,89 @@ export default function FoodListingPage() {
   );
   const [geoNotice, setGeoNotice] = useState('');
 
+  const queryParams = useMemo(
+    () => ({
+      search: searchQuery.trim() || undefined,
+      location: locationFilter.trim() || undefined,
+      state: selectedState || undefined,
+      city: selectedCity || undefined,
+      pincode: pincodeFilter.trim() || undefined,
+      category: selectedCategory !== 'All' ? selectedCategory : undefined,
+      status: selectedStatus,
+      lat: userCoords?.latitude,
+      lng: userCoords?.longitude,
+      radiusKm: userCoords && radiusKm ? radiusKm : undefined,
+      sort: sortBy,
+    }),
+    [
+      searchQuery,
+      locationFilter,
+      selectedState,
+      selectedCity,
+      pincodeFilter,
+      selectedCategory,
+      selectedStatus,
+      userCoords,
+      radiusKm,
+      sortBy,
+    ]
+  );
+
+  // Keep URL query params in sync with active filters
+  useEffect(() => {
+    const nextParams = new URLSearchParams();
+    if (searchQuery.trim()) nextParams.set('search', searchQuery.trim());
+    if (locationFilter.trim()) nextParams.set('location', locationFilter.trim());
+    if (selectedState) nextParams.set('state', selectedState);
+    if (selectedCity) nextParams.set('city', selectedCity);
+    if (pincodeFilter.trim()) nextParams.set('pincode', pincodeFilter.trim());
+    if (selectedCategory !== 'All') nextParams.set('category', selectedCategory);
+    if (selectedStatus !== 'Available') nextParams.set('status', selectedStatus);
+    if (radiusKm) nextParams.set('radiusKm', radiusKm);
+    if (sortBy !== 'newest') nextParams.set('sort', sortBy);
+    if (viewMode !== 'grid') nextParams.set('view', viewMode);
+
+    if (nextParams.toString() !== searchParams.toString()) {
+      setSearchParams(nextParams, { replace: true });
+    }
+  }, [
+    searchQuery,
+    locationFilter,
+    selectedState,
+    selectedCity,
+    pincodeFilter,
+    selectedCategory,
+    selectedStatus,
+    radiusKm,
+    sortBy,
+    viewMode,
+    searchParams,
+    setSearchParams,
+  ]);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchFoods({
-        search: searchQuery.trim() || undefined,
-        location: locationFilter.trim() || undefined,
-        category: selectedCategory !== 'All' ? selectedCategory : undefined,
-        status: selectedStatus,
-        lat: userCoords?.latitude,
-        lng: userCoords?.longitude,
-        radiusKm: userCoords && radiusKm ? radiusKm : undefined,
-        sort: sortBy,
+        ...queryParams,
+        page: 1,
+        limit: PAGE_LIMIT,
       });
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [
-    fetchFoods,
-    searchQuery,
-    locationFilter,
-    selectedCategory,
-    selectedStatus,
-    userCoords,
-    radiusKm,
-    sortBy,
-  ]);
+  }, [fetchFoods, queryParams]);
+
+  const handleLoadMore = useCallback(() => {
+    if (foodsLoadingMore || pagination.page >= pagination.pages) return;
+    fetchFoods(
+      {
+        ...queryParams,
+        page: pagination.page + 1,
+        limit: PAGE_LIMIT,
+      },
+      { append: true }
+    );
+  }, [fetchFoods, foodsLoadingMore, pagination.page, pagination.pages, queryParams]);
 
   const handleUseMyLocation = () => {
     setGeoNotice('');
@@ -104,9 +202,31 @@ export default function FoodListingPage() {
     );
   };
 
+  const handleStateFilterChange = (e) => {
+    const nextState = e.target.value;
+    setSelectedState(nextState);
+    if (nextState && selectedCity && getStateByCity(selectedCity) !== nextState) {
+      setSelectedCity('');
+    }
+  };
+
+  const handleCityFilterChange = (e) => {
+    const nextCity = e.target.value;
+    setSelectedCity(nextCity);
+    if (nextCity) {
+      const matchedState = getStateByCity(nextCity);
+      if (matchedState) setSelectedState(matchedState);
+    }
+  };
+
+  const cityFilterOptions = getCitiesByState(selectedState);
+
   const clearFilters = () => {
     setSearchQuery('');
     setLocationFilter('');
+    setSelectedState('');
+    setSelectedCity('');
+    setPincodeFilter('');
     setSelectedCategory('All');
     setSelectedStatus('Available');
     setRadiusKm('');
@@ -118,6 +238,9 @@ export default function FoodListingPage() {
   const hasActiveFilters =
     Boolean(searchQuery) ||
     Boolean(locationFilter) ||
+    Boolean(selectedState) ||
+    Boolean(selectedCity) ||
+    Boolean(pincodeFilter) ||
     selectedCategory !== 'All' ||
     selectedStatus !== 'Available' ||
     Boolean(radiusKm) ||
@@ -276,6 +399,68 @@ export default function FoodListingPage() {
             </div>
           </div>
 
+          {/* State, City & Pincode Filters */}
+          <div className="mt-3 grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-3">
+            <div>
+              <select
+                id="filter-state"
+                aria-label="Filter by State"
+                value={selectedState}
+                onChange={handleStateFilterChange}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 transition-colors focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-100"
+              >
+                <option value="">All States</option>
+                {INDIAN_STATES.map((stateName) => (
+                  <option key={stateName} value={stateName}>
+                    {stateName}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <select
+                id="filter-city"
+                aria-label="Filter by City"
+                value={selectedCity}
+                onChange={handleCityFilterChange}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 transition-colors focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-100"
+              >
+                <option value="">All Indian Cities</option>
+                {cityFilterOptions.map((item) => (
+                  <option key={`${item.city}-${item.state}`} value={item.city}>
+                    {item.city}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="relative">
+              <input
+                id="filter-pincode"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={pincodeFilter}
+                onChange={(e) =>
+                  setPincodeFilter(e.target.value.replace(/\D/g, '').slice(0, 6))
+                }
+                placeholder="Filter by Pincode (e.g., 600001)"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 pr-8 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-100"
+              />
+              {pincodeFilter && (
+                <button
+                  type="button"
+                  onClick={() => setPincodeFilter('')}
+                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+                  aria-label="Clear pincode filter"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          </div>
+
           {/* Sort + Saved Locations quick selector */}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -339,7 +524,12 @@ export default function FoodListingPage() {
         <div className="mt-6 flex items-center justify-between">
           <p className="text-sm text-slate-600">
             Showing <span className="font-bold text-slate-900">{foods.length}</span>{' '}
-            {foods.length === 1 ? 'listing' : 'listings'}
+            {pagination.total > foods.length ? (
+              <>
+                of <span className="font-bold text-slate-900">{pagination.total}</span>{' '}
+              </>
+            ) : null}
+            {(pagination.total || foods.length) === 1 ? 'listing' : 'listings'}
           </p>
           {hasActiveFilters && (
             <button
@@ -380,11 +570,34 @@ export default function FoodListingPage() {
             </p>
           </div>
         ) : foods.length > 0 ? (
-          <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {foods.map((food) => (
-              <FoodCard key={food.id} food={food} />
-            ))}
-          </div>
+          <>
+            <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {foods.map((food) => (
+                <FoodCard key={food.id} food={food} />
+              ))}
+            </div>
+            {pagination.page < pagination.pages && (
+              <div className="mt-8 flex justify-center">
+                <button
+                  type="button"
+                  onClick={handleLoadMore}
+                  disabled={foodsLoadingMore}
+                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-600 bg-white px-6 py-2.5 text-sm font-semibold text-emerald-700 shadow-xs transition-all hover:bg-emerald-50 disabled:opacity-60"
+                >
+                  {foodsLoadingMore ? (
+                    <>
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-200 border-t-emerald-600" />
+                      Loading more...
+                    </>
+                  ) : (
+                    <>
+                      Load More Listings ({pagination.total - foods.length} remaining)
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+          </>
         ) : (
           <div className="mt-8 rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
             <p className="text-lg font-bold text-slate-800">

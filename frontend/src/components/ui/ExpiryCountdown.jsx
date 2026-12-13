@@ -6,11 +6,16 @@ export default function ExpiryCountdown({ expiryDate, status }) {
   const [countdown, setCountdown] = useState(() => getExpiryCountdown(expiryDate));
 
   useEffect(() => {
-    setCountdown(getExpiryCountdown(expiryDate));
+    const syncTimer = setTimeout(() => {
+      setCountdown(getExpiryCountdown(expiryDate));
+    }, 0);
     const timer = setInterval(() => {
       setCountdown(getExpiryCountdown(expiryDate));
     }, 30000);
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(syncTimer);
+      clearInterval(timer);
+    };
   }, [expiryDate]);
 
   if (status === 'Collected' || status === 'Cancelled') {

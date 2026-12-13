@@ -25,19 +25,24 @@ export default function FoodMapView({
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const layerGroupRef = useRef(null);
+  const onSelectLocationRef = useRef(onSelectLocation);
+  const initialCenterRef = useRef(
+    selectedCoords?.latitude && selectedCoords?.longitude
+      ? [selectedCoords.latitude, selectedCoords.longitude]
+      : userCoords?.latitude && userCoords?.longitude
+        ? [userCoords.latitude, userCoords.longitude]
+        : DEFAULT_CENTER
+  );
   const navigate = useNavigate();
+
+  useEffect(() => {
+    onSelectLocationRef.current = onSelectLocation;
+  }, [onSelectLocation]);
 
   useEffect(() => {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
 
-    const initialCenter =
-      selectedCoords?.latitude && selectedCoords?.longitude
-        ? [selectedCoords.latitude, selectedCoords.longitude]
-        : userCoords?.latitude && userCoords?.longitude
-          ? [userCoords.latitude, userCoords.longitude]
-          : DEFAULT_CENTER;
-
-    const map = L.map(mapContainerRef.current).setView(initialCenter, 12);
+    const map = L.map(mapContainerRef.current).setView(initialCenterRef.current, 12);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
@@ -47,14 +52,14 @@ export default function FoodMapView({
     mapInstanceRef.current = map;
     layerGroupRef.current = group;
 
-    if (onSelectLocation) {
-      map.on('click', (e) => {
-        onSelectLocation({
+    map.on('click', (e) => {
+      if (onSelectLocationRef.current) {
+        onSelectLocationRef.current({
           latitude: Number(e.latlng.lat.toFixed(6)),
           longitude: Number(e.latlng.lng.toFixed(6)),
         });
-      });
-    }
+      }
+    });
 
     return () => {
       map.remove();

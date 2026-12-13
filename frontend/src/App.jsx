@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import { FoodProvider } from './context/FoodContext';
 import { NotificationProvider } from './context/NotificationContext';
 import ErrorBoundary from './components/ui/ErrorBoundary';
+import PwaInstallPrompt from './components/ui/PwaInstallPrompt';
 import {
   ProtectedRoute,
   PublicOnlyRoute,
@@ -112,6 +113,7 @@ export default function App() {
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>
               </Suspense>
+              <PwaInstallPrompt />
             </BrowserRouter>
           </FoodProvider>
         </NotificationProvider>

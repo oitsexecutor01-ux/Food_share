@@ -22,7 +22,7 @@ const FoodMapView = lazy(() => import('../components/ui/FoodMapView'));
 import userService from '../api/userService';
 import dashboardService from '../api/dashboardService';
 import { getApiErrorMessage } from '../api/axiosClient';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/contextHooks';
 import { formatDate } from '../utils/formatters';
 
 export default function ProfilePage() {
@@ -78,7 +78,10 @@ export default function ProfilePage() {
   }, [updateAuthUser]);
 
   useEffect(() => {
-    loadProfile();
+    const timer = setTimeout(() => {
+      loadProfile();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadProfile]);
 
   const activeName = isEditing ? draft.name : profile?.name || 'User';

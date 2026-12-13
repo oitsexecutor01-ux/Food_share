@@ -25,8 +25,7 @@ import dashboardService from '../api/dashboardService';
 import foodService from '../api/foodService';
 import requestService from '../api/requestService';
 import { getApiErrorMessage } from '../api/axiosClient';
-import { useAuth } from '../context/AuthContext';
-import { useNotifications } from '../context/NotificationContext';
+import { useAuth, useNotifications } from '../context/contextHooks';
 import {
   formatRelativeTime,
   normalizeFood,
@@ -58,6 +57,7 @@ export default function DashboardPage() {
   const [actionError, setActionError] = useState('');
   const [busyRequestId, setBusyRequestId] = useState('');
   const [cancelTargetId, setCancelTargetId] = useState('');
+  const [pickupPins, setPickupPins] = useState({});
 
   const loadDashboard = useCallback(async () => {
     if (!user || user.role === 'Admin') return;
@@ -99,16 +99,40 @@ export default function DashboardPage() {
   }, [user]);
 
   useEffect(() => {
-    loadDashboard();
+    const timer = setTimeout(() => {
+      loadDashboard();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadDashboard]);
 
   const handleRequestStatus = async (requestId, nextStatus) => {
+    const pin = pickupPins[requestId]?.trim();
+    if (nextStatus === 'Collected' && user?.role === 'Donor' && (!pin || pin.length !== 4)) {
+      setActionError('Please enter the 4-digit pickup PIN from the receiver.');
+      return;
+    }
+
     setBusyRequestId(requestId);
     setActionError('');
     setActionBanner('');
     try {
-      await requestService.updateRequestStatus(requestId, nextStatus);
-      setActionBanner(`Request marked as ${nextStatus}.`);
+      await requestService.updateRequestStatus(
+        requestId,
+        nextStatus,
+        nextStatus === 'Collected' ? pin : undefined
+      );
+      setActionBanner(
+        nextStatus === 'Accepted'
+          ? 'Request accepted! A 4-digit pickup PIN has been sent to the receiver.'
+          : `Request marked as ${nextStatus}.`
+      );
+      if (nextStatus === 'Collected') {
+        setPickupPins((prev) => {
+          const next = { ...prev };
+          delete next[requestId];
+          return next;
+        });
+      }
       await Promise.all([loadDashboard(), fetchNotifications()]);
     } catch (err) {
       setActionError(getApiErrorMessage(err, 'Failed to update request status.'));
@@ -375,6 +399,19 @@ export default function DashboardPage() {
                               {reqItem.message}
                             </p>
                           )}
+                          {user.role === 'Receiver' &&
+                            reqItem.status === 'Accepted' &&
+                            reqItem.pickupCode && (
+                              <p className="mt-1 inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
+                                Pickup PIN:{' '}
+                                <span className="font-mono text-sm font-extrabold tracking-widest text-emerald-900">
+                                  {reqItem.pickupCode}
+                                </span>
+                                <span className="font-normal text-emerald-700">
+                                  (Share with donor at handoff)
+                                </span>
+                              </p>
+                            )}
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
@@ -406,17 +443,35 @@ export default function DashboardPage() {
                           )}
 
                           {user.role === 'Donor' && reqItem.status === 'Accepted' && (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                handleRequestStatus(reqItem._id, 'Collected')
-                              }
-                              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              Mark Collected
-                            </button>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={4}
+                                value={pickupPins[reqItem._id] || ''}
+                                onChange={(e) => {
+                                  const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+                                  setPickupPins((prev) => ({
+                                    ...prev,
+                                    [reqItem._id]: digits,
+                                  }));
+                                }}
+                                placeholder="4-digit PIN"
+                                aria-label="Receiver pickup verification PIN"
+                                className="w-28 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-center font-mono text-xs font-semibold tracking-widest text-slate-900 placeholder:font-sans placeholder:tracking-normal placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+                              />
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  handleRequestStatus(reqItem._id, 'Collected')
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                Verify & Mark Collected
+                              </button>
+                            </div>
                           )}
 
                           {user.role === 'Receiver' &&

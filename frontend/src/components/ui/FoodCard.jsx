@@ -55,7 +55,15 @@ const FoodCard = memo(function FoodCard({ food }) {
           </div>
           <div className="flex items-center gap-2">
             <MapPin className="h-4 w-4 shrink-0 text-emerald-600" />
-            <span className="truncate">{food.location}</span>
+            <span className="truncate">
+              {food.location}
+              {(food.city || food.state || food.pincode) && (
+                <span className="text-slate-400">
+                  {' '}
+                  • {[food.city, food.state, food.pincode].filter(Boolean).join(', ')}
+                </span>
+              )}
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <Clock className="h-4 w-4 shrink-0 text-emerald-600" />

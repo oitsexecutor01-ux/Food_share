@@ -27,6 +27,24 @@ const savedLocationSchema = new mongoose.Schema(
       trim: true,
       maxlength: 300,
     },
+    city: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: '',
+    },
+    state: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: '',
+    },
+    pincode: {
+      type: String,
+      trim: true,
+      maxlength: 10,
+      default: '',
+    },
     latitude: {
       type: Number,
       default: null,

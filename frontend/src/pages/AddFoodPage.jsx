@@ -18,10 +18,14 @@ import {
 import DashboardLayout from '../components/layout/DashboardLayout';
 import FormInput from '../components/ui/FormInput';
 import { FOOD_CATEGORIES } from '../data/mockData';
+import {
+  INDIAN_CITIES,
+  INDIAN_STATES,
+  getStateByCity,
+} from '../data/indianLocations';
 
 const FoodMapView = lazy(() => import('../components/ui/FoodMapView'));
-import { useFood } from '../context/FoodContext';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, useFood } from '../context/contextHooks';
 import userService from '../api/userService';
 import { getApiErrorMessage } from '../api/axiosClient';
 import { toDateInputValue } from '../utils/formatters';
@@ -41,6 +45,9 @@ const createInitialForm = () => ({
   preparedDate: toDateInputValue(),
   expiryDate: '',
   pickupLocation: '',
+  city: '',
+  state: '',
+  pincode: '',
   latitude: '',
   longitude: '',
   storageCondition: 'Room Temperature',
@@ -105,8 +112,17 @@ export default function AddFoodPage() {
         nextErrors.expiryDate = 'Expiry date must be later than preparation date.';
       }
     }
-    if (!formData.pickupLocation.trim()) {
+    if (!(formData.pickupLocation || '').trim()) {
       nextErrors.pickupLocation = 'Pickup location is required.';
+    }
+    if (!(formData.city || '').trim()) {
+      nextErrors.city = 'Please select a city.';
+    }
+    if (!(formData.state || '').trim()) {
+      nextErrors.state = 'State is required.';
+    }
+    if (!/^\d{6}$/.test((formData.pincode || '').trim())) {
+      nextErrors.pincode = 'Enter a valid 6-digit Indian pincode.';
     }
     return nextErrors;
   };
@@ -119,6 +135,31 @@ export default function AddFoodPage() {
     if (apiError) setApiError('');
   };
 
+  const handleCityChange = (e) => {
+    const selectedCity = e.target.value;
+    const matchedState = getStateByCity(selectedCity);
+    setFormData((prev) => ({
+      ...prev,
+      city: selectedCity,
+      state: matchedState || prev.state,
+    }));
+    setErrors((prev) => ({
+      ...prev,
+      city: '',
+      state: matchedState ? '' : prev.state,
+    }));
+    if (apiError) setApiError('');
+  };
+
+  const handlePincodeChange = (e) => {
+    const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 6);
+    setFormData((prev) => ({ ...prev, pincode: digitsOnly }));
+    if (errors.pincode) {
+      setErrors((prev) => ({ ...prev, pincode: '' }));
+    }
+    if (apiError) setApiError('');
+  };
+
   const handleApplySavedLocation = (e) => {
     const locId = e.target.value;
     const found = savedLocations.find((l) => l._id === locId);
@@ -126,6 +167,9 @@ export default function AddFoodPage() {
     setFormData((prev) => ({
       ...prev,
       pickupLocation: found.address,
+      city: found.city || '',
+      state: found.state || getStateByCity(found.city) || '',
+      pincode: found.pincode || '',
       latitude:
         found.latitude !== null && found.latitude !== undefined
           ? String(found.latitude)
@@ -213,7 +257,10 @@ export default function AddFoodPage() {
     payload.append('unit', formData.unit.trim());
     payload.append('preparedDate', formData.preparedDate);
     payload.append('expiryDate', new Date(formData.expiryDate).toISOString());
-    payload.append('pickupLocation', formData.pickupLocation.trim());
+    payload.append('pickupLocation', (formData.pickupLocation || '').trim());
+    payload.append('city', (formData.city || '').trim());
+    payload.append('state', (formData.state || '').trim());
+    payload.append('pincode', (formData.pincode || '').trim());
     if (formData.latitude && formData.longitude) {
       payload.append('latitude', formData.latitude);
       payload.append('longitude', formData.longitude);
@@ -236,6 +283,9 @@ export default function AddFoodPage() {
           const locRes = await userService.addSavedLocation({
             label: saveLocationLabel.trim(),
             address: formData.pickupLocation.trim(),
+            city: formData.city.trim(),
+            state: formData.state.trim(),
+            pincode: formData.pincode.trim(),
             latitude: formData.latitude || null,
             longitude: formData.longitude || null,
           });
@@ -447,9 +497,81 @@ export default function AddFoodPage() {
                 icon={MapPin}
                 value={formData.pickupLocation}
                 onChange={handleChange('pickupLocation')}
-                placeholder="Street, Landmark, Area, City"
+                placeholder="Street, Landmark, Area"
                 error={errors.pickupLocation}
               />
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <label
+                    htmlFor="pickup-city"
+                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                  >
+                    City <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    id="pickup-city"
+                    value={formData.city}
+                    onChange={handleCityChange}
+                    className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 transition-colors focus:outline-none focus:ring-2 ${
+                      errors.city
+                        ? 'border-red-400 focus:border-red-500 focus:ring-red-100'
+                        : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-100'
+                    }`}
+                  >
+                    <option value="">Select Indian City...</option>
+                    {INDIAN_CITIES.map((item) => (
+                      <option key={`${item.city}-${item.state}`} value={item.city}>
+                        {item.city}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.city && (
+                    <p className="mt-1 text-xs text-red-600">{errors.city}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="pickup-state"
+                    className="mb-1.5 block text-sm font-medium text-slate-700"
+                  >
+                    State <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    id="pickup-state"
+                    value={formData.state}
+                    onChange={handleChange('state')}
+                    className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 transition-colors focus:outline-none focus:ring-2 ${
+                      errors.state
+                        ? 'border-red-400 focus:border-red-500 focus:ring-red-100'
+                        : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-100'
+                    }`}
+                  >
+                    <option value="">Auto-filled / Select State...</option>
+                    {INDIAN_STATES.map((stateName) => (
+                      <option key={stateName} value={stateName}>
+                        {stateName}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.state && (
+                    <p className="mt-1 text-xs text-red-600">{errors.state}</p>
+                  )}
+                </div>
+
+                <FormInput
+                  id="pickup-pincode"
+                  label="Pincode"
+                  required
+                  value={formData.pincode}
+                  onChange={handlePincodeChange}
+                  placeholder="e.g., 600001"
+                  maxLength={6}
+                  inputMode="numeric"
+                  error={errors.pincode}
+                />
+              </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <FormInput

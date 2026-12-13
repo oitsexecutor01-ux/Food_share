@@ -14,7 +14,7 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 import dashboardService from '../api/dashboardService';
 import foodService from '../api/foodService';
 import { getApiErrorMessage } from '../api/axiosClient';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/contextHooks';
 import { formatDateTime } from '../utils/formatters';
 
 export default function HistoryPage() {
@@ -39,7 +39,10 @@ export default function HistoryPage() {
   }, []);
 
   useEffect(() => {
-    loadHistory();
+    const timer = setTimeout(() => {
+      loadHistory();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadHistory]);
 
   const handleCancelDonation = async () => {

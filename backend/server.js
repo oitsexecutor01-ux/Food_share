@@ -13,14 +13,14 @@ import {
   getDashboardStats,
   getDonationHistory,
 } from './controllers/userController.js';
-import { protect } from './middleware/authMiddleware.js';
+import {protect } from './middleware/authMiddleware.js';
 import {
   errorHandler,
   notFound,
   sanitizeRequest,
   securityHeaders,
 } from './middleware/errorMiddleware.js';
-import { startExpiryScheduler } from './utils/expiryMonitor.js';
+import {startExpiryScheduler } from './utils/expiryMonitor.js';
 
 dotenv.config();
 
@@ -33,6 +33,10 @@ const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .map((origin) => origin.trim().replace(/\/$/, ''))
   .filter(Boolean);
 
+const isLocalDevOrigin = (origin) =>
+  process.env.NODE_ENV !== 'production' &&
+  /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+
 // Security headers & CORS configuration
 app.use(securityHeaders);
 app.use(
@@ -40,7 +44,7 @@ app.use(
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
       const normalized = origin.replace(/\/$/, '');
-      if (allowedOrigins.includes(normalized)) {
+      if (allowedOrigins.includes(normalized) || isLocalDevOrigin(normalized)) {
         return callback(null, true);
       }
       return callback(new Error(`CORS origin denied: ${origin}`));

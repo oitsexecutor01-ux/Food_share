@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Leaf, LogOut, Menu, PlusCircle, X } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/contextHooks';
 import NotificationBell from '../ui/NotificationBell';
 
 export default function Navbar() {

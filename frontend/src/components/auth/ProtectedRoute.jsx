@@ -1,6 +1,6 @@
 import { Navigate, useLocation, Link } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
-import { getDashboardPath, useAuth } from '../../context/AuthContext';
+import { getDashboardPath, useAuth } from '../../context/contextHooks';
 import PublicLayout from '../layout/PublicLayout';
 
 export function ProtectedRoute({ children, allowedRoles }) {

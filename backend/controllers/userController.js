@@ -128,7 +128,7 @@ export const updateUserProfile = async (req, res, next) => {
 // @access  Private
 export const addSavedLocation = async (req, res, next) => {
   try {
-    const { label, address, latitude, longitude } = req.body;
+    const { label, address, city, state, pincode, latitude, longitude } = req.body;
     const parsedCoords = parseCoordinates(latitude, longitude);
     if (parsedCoords === null) {
       return res.status(400).json({
@@ -145,6 +145,9 @@ export const addSavedLocation = async (req, res, next) => {
     user.savedLocations.push({
       label: label.trim(),
       address: address.trim(),
+      city: city?.trim() || '',
+      state: state?.trim() || '',
+      pincode: pincode?.trim() || '',
       latitude: parsedCoords.latitude,
       longitude: parsedCoords.longitude,
     });
