@@ -4,9 +4,13 @@ export const TOKEN_STORAGE_KEY = 'foodshare_token';
 export const USER_STORAGE_KEY = 'foodshare_user';
 export const UNAUTHORIZED_EVENT = 'foodshare:unauthorized';
 
+const DEFAULT_API_BASE_URL = import.meta.env.PROD
+  ? 'https://food-share-u1bl.onrender.com/api'
+  : 'http://localhost:5000/api';
+
 const axiosClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL,
-  timeout: 15000,
+  baseURL: import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL,
+  timeout: 30000,
 });
 
 axiosClient.interceptors.request.use(
