@@ -78,7 +78,7 @@ export default function HistoryPage() {
       )}
 
       {loading ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5">
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
@@ -88,7 +88,7 @@ export default function HistoryPage() {
         </div>
       ) : user?.role === 'Donor' ? (
         <>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5">
             <StatCard
               title="Total Donations"
               value={summary.totalDonations ?? 0}
@@ -170,7 +170,7 @@ export default function HistoryPage() {
         </>
       ) : (
         <>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5">
             <StatCard
               title="Total Requests"
               value={summary.totalRequests ?? summary.totalDonations ?? 0}
@@ -232,10 +232,30 @@ export default function HistoryPage() {
                         {reqItem.food?.unit || 'units'} • Donor:{' '}
                         {reqItem.donor?.organization || reqItem.donor?.name || 'Donor'}
                       </p>
+                      {user?.role === 'Receiver' &&
+                        reqItem.status === 'Accepted' &&
+                        reqItem.pickupCode && (
+                          <p className="mt-1.5 inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
+                            Delivery OTP:{' '}
+                            <span className="font-mono text-sm font-extrabold tracking-widest text-emerald-900">
+                              {reqItem.pickupCode}
+                            </span>
+                            <span className="font-normal text-emerald-700">
+                              (Share with donor for delivery)
+                            </span>
+                          </p>
+                        )}
                     </div>
-                    <span className="text-xs text-slate-400">
-                      {formatDateTime(reqItem.updatedAt || reqItem.createdAt)}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      {reqItem.status === 'Collected' && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                          ✓ Successfully Delivered
+                        </span>
+                      )}
+                      <span className="text-xs text-slate-400">
+                        {formatDateTime(reqItem.updatedAt || reqItem.createdAt)}
+                      </span>
+                    </div>
                   </div>
                 ))
               )}

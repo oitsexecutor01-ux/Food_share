@@ -5,6 +5,7 @@ import { FoodProvider } from './context/FoodContext';
 import { NotificationProvider } from './context/NotificationContext';
 import ErrorBoundary from './components/ui/ErrorBoundary';
 import PwaInstallPrompt from './components/ui/PwaInstallPrompt';
+import SnowEffect from './components/ui/SnowEffect';
 import {
   ProtectedRoute,
   PublicOnlyRoute,
@@ -114,6 +115,7 @@ export default function App() {
                 </Routes>
               </Suspense>
               <PwaInstallPrompt />
+              <SnowEffect intensity={0.5} />
             </BrowserRouter>
           </FoodProvider>
         </NotificationProvider>

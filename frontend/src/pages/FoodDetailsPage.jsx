@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock,
   Edit3,
+  ExternalLink,
   Flag,
   HandHeart,
   Mail,
@@ -22,6 +23,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import DashboardLayout from '../components/layout/DashboardLayout';
 import PublicLayout from '../components/layout/PublicLayout';
 import StatusBadge from '../components/ui/StatusBadge';
 import ExpiryCountdown from '../components/ui/ExpiryCountdown';
@@ -286,22 +288,30 @@ export default function FoodDetailsPage() {
     }
   };
 
+  const PageLayout = isAuthenticated ? DashboardLayout : PublicLayout;
+  const layoutProps = isAuthenticated
+    ? {
+        title: food?.name || 'Food Details',
+        subtitle: 'Inspect surplus food details, pickup status, and location.',
+      }
+    : {};
+
   if (loading) {
     return (
-      <PublicLayout>
+      <PageLayout {...layoutProps}>
         <div className="mx-auto max-w-6xl px-4 py-16 text-center">
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-emerald-200 border-t-emerald-600" />
           <p className="mt-3 text-sm font-medium text-slate-500">
             Loading food listing details...
           </p>
         </div>
-      </PublicLayout>
+      </PageLayout>
     );
   }
 
   if (error || !food) {
     return (
-      <PublicLayout>
+      <PageLayout {...layoutProps}>
         <div className="mx-auto max-w-3xl px-4 py-20 text-center">
           <h1 className="text-2xl font-bold text-slate-900">
             Food Listing Not Found
@@ -318,7 +328,7 @@ export default function FoodDetailsPage() {
             Back to Food Listings
           </Link>
         </div>
-      </PublicLayout>
+      </PageLayout>
     );
   }
 
@@ -330,7 +340,7 @@ export default function FoodDetailsPage() {
     food.coordinates?.longitude !== undefined;
 
   return (
-    <PublicLayout>
+    <PageLayout {...layoutProps}>
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
@@ -654,6 +664,17 @@ export default function FoodDetailsPage() {
                   >
                     <FoodMapView foods={[food]} heightClass="h-64" />
                   </Suspense>
+                  <a
+                    href={`https://www.google.com/maps?q=${encodeURIComponent(
+                      `${food.coordinates.latitude},${food.coordinates.longitude}`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    Open Google Maps
+                  </a>
                 </div>
               )}
             </div>
@@ -936,6 +957,6 @@ export default function FoodDetailsPage() {
           </form>
         </div>
       )}
-    </PublicLayout>
+    </PageLayout>
   );
 }

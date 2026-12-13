@@ -6,7 +6,7 @@ export const UNAUTHORIZED_EVENT = 'foodshare:unauthorized';
 
 const DEFAULT_API_BASE_URL = import.meta.env.PROD
   ? 'https://food-share-u1bl.onrender.com/api'
-  : 'http://localhost:5000/api';
+  : 'http://localhost:5001/api';
 
 const axiosClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL,

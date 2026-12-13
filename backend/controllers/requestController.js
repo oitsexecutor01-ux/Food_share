@@ -280,7 +280,7 @@ export const updateRequestStatus = async (req, res, next) => {
         recipient: foodRequest.receiver,
         type: 'request_accepted',
         title: 'Food Request Accepted',
-        message: `Your request for "${food.name}" (${foodRequest.quantityRequested} ${food.unit}) was accepted! Pickup PIN: ${pickupCode}. Share this 4-digit PIN with the donor at handoff.`,
+        message: `Your request for "${food.name}" (${foodRequest.quantityRequested} ${food.unit}) was accepted! Delivery OTP: ${pickupCode}. Share this 4-digit OTP with the donor for delivery.`,
         relatedFood: food._id,
         relatedRequest: foodRequest._id,
       });
@@ -321,13 +321,13 @@ export const updateRequestStatus = async (req, res, next) => {
         if (!providedCode) {
           return res.status(400).json({
             success: false,
-            message: 'Pickup verification PIN is required to complete collection.',
+            message: 'Delivery OTP is required to complete delivery.',
           });
         }
         if (providedCode !== foodRequest.pickupCode) {
           return res.status(400).json({
             success: false,
-            message: 'Invalid pickup verification PIN. Please ask the receiver for their 4-digit PIN.',
+            message: 'Invalid Delivery OTP. Please ask the receiver for their 4-digit OTP.',
           });
         }
       }

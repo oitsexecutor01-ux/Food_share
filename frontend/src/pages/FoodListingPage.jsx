@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
+import DashboardLayout from '../components/layout/DashboardLayout';
 import PublicLayout from '../components/layout/PublicLayout';
 import FoodCard from '../components/ui/FoodCard';
 import { FOOD_CATEGORIES } from '../data/mockData';
@@ -52,7 +53,7 @@ export default function FoodListingPage() {
     pagination,
     fetchFoods,
   } = useFood();
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [searchQuery, setSearchQuery] = useState(
@@ -246,8 +247,17 @@ export default function FoodListingPage() {
     Boolean(radiusKm) ||
     Boolean(userCoords);
 
+  const PageLayout = isAuthenticated ? DashboardLayout : PublicLayout;
+  const layoutProps = isAuthenticated
+    ? {
+        title: 'Food Listings',
+        subtitle:
+          'Search surplus meals by area, distance radius, expiry window, or map view.',
+      }
+    : {};
+
   return (
-    <PublicLayout>
+    <PageLayout {...layoutProps}>
       {/* Header Banner */}
       <section className="border-b border-slate-200 bg-white py-10">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-5 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
@@ -616,6 +626,6 @@ export default function FoodListingPage() {
           </div>
         )}
       </section>
-    </PublicLayout>
+    </PageLayout>
   );
 }

@@ -119,7 +119,7 @@ export default function HomePage() {
       label: 'Available Listings Now',
       value: impactStats?.availableListings ?? 0,
       icon: Leaf,
-      accent: 'text-teal-700 bg-teal-50 border-teal-100',
+      accent: 'text-orange-700 bg-orange-50 border-orange-100',
     },
   ];
 
@@ -211,26 +211,26 @@ export default function HomePage() {
             </span>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
             {liveMetrics.map(({ label, value, icon: Icon, accent }) => (
               <div
                 key={label}
-                className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 transition-colors hover:border-emerald-200 hover:bg-emerald-50/30"
+                className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-slate-50/60 p-3 transition-colors hover:border-emerald-200 hover:bg-emerald-50/30 sm:gap-4 sm:p-4"
               >
                 <div
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${accent}`}
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border sm:h-11 sm:w-11 ${accent}`}
                 >
-                  <Icon className="h-5 w-5" />
+                  <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   {statsLoading ? (
-                    <div className="h-7 w-14 animate-pulse rounded-md bg-slate-200" />
+                    <div className="h-6 w-12 animate-pulse rounded-md bg-slate-200 sm:h-7 sm:w-14" />
                   ) : (
-                    <p className="text-2xl font-extrabold tracking-tight text-slate-900">
+                    <p className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
                       {value.toLocaleString()}
                     </p>
                   )}
-                  <p className="text-xs font-medium text-slate-600">{label}</p>
+                  <p className="text-[11px] font-medium text-slate-600 sm:text-xs">{label}</p>
                 </div>
               </div>
             ))}

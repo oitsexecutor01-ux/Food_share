@@ -42,9 +42,11 @@ const allowedOrigins = Array.from(
   new Set([...defaultAllowedOrigins, ...configuredOrigins])
 );
 
-const isLocalDevOrigin = (origin) =>
-  process.env.NODE_ENV !== 'production' &&
+const isLocalOrigin = (origin) =>
   /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+
+const isVercelOrigin = (origin) =>
+  /^https:\/\/food-share(-[a-z0-9-]+)?\.vercel\.app$/i.test(origin);
 
 // Security headers & CORS configuration
 app.use(securityHeaders);
@@ -53,7 +55,11 @@ app.use(
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
       const normalized = origin.replace(/\/$/, '');
-      if (allowedOrigins.includes(normalized) || isLocalDevOrigin(normalized)) {
+      if (
+        allowedOrigins.includes(normalized) ||
+        isLocalOrigin(normalized) ||
+        isVercelOrigin(normalized)
+      ) {
         return callback(null, true);
       }
       return callback(new Error(`CORS origin denied: ${origin}`));

@@ -1,5 +1,33 @@
 @import "tailwindcss";
 
+@theme {
+  /* Warm Apricot (#ffc16b) accent palette */
+  --color-emerald-50: #fff8ec;
+  --color-emerald-100: #ffefd4;
+  --color-emerald-200: #ffdfa8;
+  --color-emerald-300: #ffd085;
+  --color-emerald-400: #ffc16b;
+  --color-emerald-500: #ffc16b;
+  --color-emerald-600: #ffc16b;
+  --color-emerald-700: #f3ad47;
+  --color-emerald-800: #9a5b13;
+  --color-emerald-900: #70400b;
+  --color-emerald-950: #3d2104;
+
+  /* Warm Cream / Sand / Charcoal neutrals */
+  --color-slate-50: #fbf7f0;
+  --color-slate-100: #f5efe6;
+  --color-slate-200: #e8dfd3;
+  --color-slate-300: #d6cbbd;
+  --color-slate-400: #a3988a;
+  --color-slate-500: #786f64;
+  --color-slate-600: #574f46;
+  --color-slate-700: #3f3831;
+  --color-slate-800: #29241f;
+  --color-slate-900: #1c1814;
+  --color-slate-950: #120f0c;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -8,9 +36,24 @@
 
   body {
     margin: 0;
-    background-color: #f8fafc;
-    color: #1e293b;
+    background-color: #fbf7f0;
+    color: #1c1814;
   }
+}
+
+/* Ensure crisp dark charcoal text on #ffc16b buttons/pills and readable amber text on light surfaces */
+.bg-emerald-600.text-white,
+.bg-emerald-500.text-white,
+.hover\:bg-emerald-700.text-white {
+  color: #1c1814;
+}
+
+.text-emerald-600 {
+  color: #b4640a;
+}
+
+.text-emerald-700 {
+  color: #8f4e07;
 }
 
 @keyframes fadeSlideUp {

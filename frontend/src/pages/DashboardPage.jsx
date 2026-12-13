@@ -108,7 +108,7 @@ export default function DashboardPage() {
   const handleRequestStatus = async (requestId, nextStatus) => {
     const pin = pickupPins[requestId]?.trim();
     if (nextStatus === 'Collected' && user?.role === 'Donor' && (!pin || pin.length !== 4)) {
-      setActionError('Please enter the 4-digit pickup PIN from the receiver.');
+      setActionError('Please enter the 4-digit Delivery OTP from the receiver.');
       return;
     }
 
@@ -123,8 +123,10 @@ export default function DashboardPage() {
       );
       setActionBanner(
         nextStatus === 'Accepted'
-          ? 'Request accepted! A 4-digit pickup PIN has been sent to the receiver.'
-          : `Request marked as ${nextStatus}.`
+          ? 'Request accepted! A 4-digit Delivery OTP has been sent to the receiver.'
+          : nextStatus === 'Collected'
+            ? 'Successfully Delivered! Food handoff verified with OTP.'
+            : `Request marked as ${nextStatus}.`
       );
       if (nextStatus === 'Collected') {
         setPickupPins((prev) => {
@@ -164,7 +166,7 @@ export default function DashboardPage() {
 
     if (user?.role === 'Donor') {
       return (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5">
           <StatCard
             title="Total Food Donations"
             value={stats.totalDonations ?? 0}
@@ -200,7 +202,7 @@ export default function DashboardPage() {
 
     if (user?.role === 'Receiver') {
       return (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5">
           <StatCard
             title="Total Requests"
             value={stats.totalRequests ?? 0}
@@ -314,7 +316,7 @@ export default function DashboardPage() {
       )}
 
       {loading ? (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5">
           {[1, 2, 3, 4].map((idx) => (
             <div
               key={idx}
@@ -403,12 +405,12 @@ export default function DashboardPage() {
                             reqItem.status === 'Accepted' &&
                             reqItem.pickupCode && (
                               <p className="mt-1 inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
-                                Pickup PIN:{' '}
+                                Delivery OTP:{' '}
                                 <span className="font-mono text-sm font-extrabold tracking-widest text-emerald-900">
                                   {reqItem.pickupCode}
                                 </span>
                                 <span className="font-normal text-emerald-700">
-                                  (Share with donor at handoff)
+                                  (Share with donor for delivery)
                                 </span>
                               </p>
                             )}
@@ -456,22 +458,35 @@ export default function DashboardPage() {
                                     [reqItem._id]: digits,
                                   }));
                                 }}
-                                placeholder="4-digit PIN"
-                                aria-label="Receiver pickup verification PIN"
+                                placeholder="4-digit OTP"
+                                aria-label="Receiver delivery verification OTP"
                                 className="w-28 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-center font-mono text-xs font-semibold tracking-widest text-slate-900 placeholder:font-sans placeholder:tracking-normal placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
                               />
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() =>
-                                  handleRequestStatus(reqItem._id, 'Collected')
-                                }
-                                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
-                              >
-                                <CheckCircle2 className="h-3.5 w-3.5" />
-                                Verify & Mark Collected
-                              </button>
+                              {(pickupPins[reqItem._id] || '').length === 4 ? (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    handleRequestStatus(reqItem._id, 'Collected')
+                                  }
+                                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                                >
+                                  <CheckCircle2 className="h-3.5 w-3.5" />
+                                  Confirm Delivery
+                                </button>
+                              ) : (
+                                <span className="text-xs font-medium text-slate-400">
+                                  Enter 4-digit OTP for delivery
+                                </span>
+                              )}
                             </div>
+                          )}
+
+                          {reqItem.status === 'Collected' && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              Successfully Delivered
+                            </span>
                           )}
 
                           {user.role === 'Receiver' &&
