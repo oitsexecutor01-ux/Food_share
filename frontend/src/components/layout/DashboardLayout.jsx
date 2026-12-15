@@ -25,29 +25,29 @@ export default function DashboardLayout({ title, subtitle, children }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+              className="shrink-0 rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
               aria-label="Open sidebar"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div>
-              <h1 className="text-lg font-bold text-slate-900 sm:text-xl">
+            <div className="min-w-0">
+              <h1 className="truncate text-base font-bold text-slate-900 sm:text-xl">
                 {title}
               </h1>
               {subtitle && (
-                <p className="hidden text-xs text-slate-500 sm:block">
+                <p className="hidden truncate text-xs text-slate-500 sm:block">
                   {subtitle}
                 </p>
               )}
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <NotificationBell />
             {user?.role === 'Donor' && (
               <Link
@@ -60,7 +60,7 @@ export default function DashboardLayout({ title, subtitle, children }) {
             )}
             <Link
               to="/profile"
-              className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-slate-50 py-1 pl-1 pr-3 transition-colors hover:border-emerald-300 hover:bg-emerald-50"
+              className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-slate-50 p-1 transition-colors hover:border-emerald-300 hover:bg-emerald-50 sm:py-1 sm:pl-1 sm:pr-3"
             >
               {user?.avatarUrl ? (
                 <img

@@ -170,13 +170,13 @@ export default function AdminDashboardPage() {
       )}
 
       {/* Tab Bar */}
-      <div className="mb-6 flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
+      <div className="mb-6 flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm sm:flex-wrap sm:gap-2 sm:p-2">
         {TABS.map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
-            className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+            className={`shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors sm:px-4 ${
               activeTab === tab.id
                 ? 'bg-emerald-600 text-white shadow-xs'
                 : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-700'
@@ -193,7 +193,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {loading ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
@@ -204,8 +204,8 @@ export default function AdminDashboardPage() {
       ) : (
         <>
           {activeTab === 'overview' && (
-            <div className="space-y-8">
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-6 sm:space-y-8">
+              <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
                 <StatCard
                   title="Total Registered Users"
                   value={overview?.totalUsers ?? 0}
@@ -240,12 +240,12 @@ export default function AdminDashboardPage() {
           )}
 
           {activeTab === 'users' && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-lg font-bold text-slate-900">
                   User Management ({filteredUsers.length})
                 </h2>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {['All', 'Donor', 'Receiver', 'Admin'].map((roleOpt) => (
                     <button
                       key={roleOpt}
