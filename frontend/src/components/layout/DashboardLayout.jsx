@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Menu, PlusCircle } from 'lucide-react';
 import Sidebar from './Sidebar';
+import BottomNavBar from './BottomNavBar';
 import NotificationBell from '../ui/NotificationBell';
 import { useAuth } from '../../context/contextHooks';
 
@@ -85,8 +86,9 @@ export default function DashboardLayout({ title, subtitle, children }) {
         </header>
 
         {/* Page Content */}
-        <main className="relative z-10 flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="relative z-10 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-24">{children}</main>
       </div>
+      <BottomNavBar />
     </div>
   );
 }

@@ -33,6 +33,7 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
   const [savedBanner, setSavedBanner] = useState('');
   const [apiError, setApiError] = useState('');
   const [errors, setErrors] = useState({});
@@ -110,11 +111,12 @@ export default function ProfilePage() {
     setIsEditing(true);
   };
 
-  const handleAvatarChange = (e) => {
+  const handleAvatarChange = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setApiError('Please select a valid image file for your avatar.');
+      setApiError('Please select a valid image file for your profile picture.');
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -122,17 +124,40 @@ export default function ProfilePage() {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setDraft((prev) => ({
-          ...prev,
-          avatarUrl: reader.result,
-          avatarFile: file,
-        }));
+    setApiError('');
+    setSavedBanner('');
+
+    if (isEditing) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          setDraft((prev) => ({
+            ...prev,
+            avatarUrl: reader.result,
+            avatarFile: file,
+          }));
+        }
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
+
+    // Direct DP update outside full-profile edit mode
+    setAvatarUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+      const res = await userService.updateProfile(formData);
+      if (res?.user) {
+        setProfile(res.user);
+        updateAuthUser(res.user);
       }
-    };
-    reader.readAsDataURL(file);
+      setSavedBanner('Profile picture updated successfully.');
+    } catch (err) {
+      setApiError(getApiErrorMessage(err, 'Failed to update profile picture.'));
+    } finally {
+      setAvatarUploading(false);
+    }
   };
 
   const handleSave = async (e) => {
@@ -361,7 +386,7 @@ export default function ProfilePage() {
           <>
             {/* Profile Overview Card */}
             <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-              <div className="h-28 bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500" />
+              <div className="h-28 bg-gradient-to-r from-emerald-600 via-emerald-500 to-emerald-400" />
 
               <div className="px-6 pb-8 sm:px-8">
                 <div className="-mt-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -371,30 +396,41 @@ export default function ProfilePage() {
                         <img
                           src={isEditing ? draft.avatarUrl : profile?.avatarUrl}
                           alt={profile?.name}
-                          className="h-24 w-24 rounded-2xl border-4 border-white object-cover shadow-md"
+                          className={`h-24 w-24 rounded-2xl border-4 border-white object-cover shadow-md transition-opacity ${
+                            avatarUploading ? 'opacity-60' : ''
+                          }`}
                         />
                       ) : (
-                        <div className="flex h-24 w-24 items-center justify-center rounded-2xl border-4 border-white bg-emerald-700 text-2xl font-bold text-white shadow-md">
+                        <div
+                          className={`flex h-24 w-24 items-center justify-center rounded-2xl border-4 border-white bg-emerald-600 text-2xl font-bold text-white shadow-md transition-opacity ${
+                            avatarUploading ? 'opacity-60' : ''
+                          }`}
+                        >
                           {initials}
                         </div>
                       )}
 
-                      {isEditing && (
-                        <label
-                          htmlFor="avatar-upload"
-                          className="absolute -bottom-2 -right-2 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-emerald-600 text-white shadow hover:bg-emerald-700"
-                          title="Upload profile photo"
-                        >
+                      <label
+                        htmlFor="avatar-upload"
+                        className={`absolute -bottom-2 -right-2 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-emerald-600 text-white shadow transition-colors hover:bg-emerald-700 ${
+                          avatarUploading ? 'pointer-events-none opacity-75' : ''
+                        }`}
+                        title="Update profile picture"
+                      >
+                        {avatarUploading ? (
+                          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                        ) : (
                           <Camera className="h-4 w-4" />
-                          <input
-                            id="avatar-upload"
-                            type="file"
-                            accept="image/*"
-                            onChange={handleAvatarChange}
-                            className="sr-only"
-                          />
-                        </label>
-                      )}
+                        )}
+                        <input
+                          id="avatar-upload"
+                          type="file"
+                          accept="image/*"
+                          disabled={avatarUploading}
+                          onChange={handleAvatarChange}
+                          className="sr-only"
+                        />
+                      </label>
                     </div>
 
                     <div className="pb-1">

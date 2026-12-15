@@ -5,7 +5,7 @@ import 'leaflet/dist/leaflet.css';
 
 const DEFAULT_CENTER = [12.9716, 77.5946];
 
-function createMarkerIcon(color = '#c96912') {
+function createMarkerIcon(color = '#f94a0f') {
   return L.divIcon({
     className: 'custom-foodshare-pin',
     html: `<div style="width:24px;height:24px;border-radius:50% 50% 50% 0;background:${color};transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);"></div>`,
@@ -107,16 +107,16 @@ export default function FoodMapView({
         const safeId = encodeURIComponent(String(food.id || food._id || ''));
         const distLine =
           food.distanceKm !== null && food.distanceKm !== undefined
-            ? `<div style="font-size:11px;color:#c96912;margin-top:2px;">${food.distanceKm} km away</div>`
+            ? `<div style="font-size:11px;color:#f94a0f;margin-top:2px;">${food.distanceKm} km away</div>`
             : '';
 
-        const marker = L.marker(pt, { icon: createMarkerIcon('#ffc16b') })
+        const marker = L.marker(pt, { icon: createMarkerIcon('#ff6b1a') })
           .bindPopup(
             `<div style="min-width:170px;font-family:sans-serif;">
               <div style="font-weight:700;font-size:13px;color:#0f172a;">${safeName}</div>
               <div style="font-size:11px;color:#475569;margin-top:2px;">${safeQty} • ${safeLoc}</div>
               ${distLine}
-              <a href="/foods/${safeId}" data-food-link="/foods/${safeId}" style="display:inline-block;margin-top:6px;font-size:12px;font-weight:600;color:#c96912;text-decoration:underline;">View Details →</a>
+              <a href="/foods/${safeId}" data-food-link="/foods/${safeId}" style="display:inline-block;margin-top:6px;font-size:12px;font-weight:600;color:#f94a0f;text-decoration:underline;">View Details →</a>
             </div>`
           )
           .addTo(group);

@@ -1,6 +1,6 @@
 const CATEGORY_COLORS = [
-  '#ffc16b',
-  '#e6831c',
+  '#f94a0f',
+  '#ff7a33',
   '#0ea5e9',
   '#f59e0b',
   '#8b5cf6',
