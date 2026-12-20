@@ -64,7 +64,7 @@ const HOW_IT_WORKS_STEPS = [
   },
 ];
 
-export default function HomePage() {
+export default function AboutPage() {
   const { foods, foodsLoading, foodsError, fetchFoods } = useFood();
   const { isAuthenticated, user } = useAuth();
   const [impactStats, setImpactStats] = useState(null);

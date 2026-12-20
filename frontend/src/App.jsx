@@ -11,15 +11,18 @@ import {
   PublicOnlyRoute,
 } from './components/auth/ProtectedRoute';
 
-const HomePage = lazy(() => import('./pages/HomePage'));
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const FoodListingPage = lazy(() => import('./pages/FoodListingPage'));
 const FoodDetailsPage = lazy(() => import('./pages/FoodDetailsPage'));
 const AddFoodPage = lazy(() => import('./pages/AddFoodPage'));
+const RequestFoodPage = lazy(() => import('./pages/RequestFoodPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const HistoryPage = lazy(() => import('./pages/HistoryPage'));
+const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
@@ -44,7 +47,16 @@ export default function App() {
             <BrowserRouter>
               <Suspense fallback={<PageLoader />}>
                 <Routes>
-                  <Route path="/" element={<HomePage />} />
+                  <Route
+                    path="/"
+                    element={
+                      <PublicOnlyRoute>
+                        <LoginPage />
+                      </PublicOnlyRoute>
+                    }
+                  />
+                  <Route path="/about" element={<AboutPage />} />
+                  <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
                   <Route
                     path="/login"
                     element={
@@ -74,8 +86,16 @@ export default function App() {
                   <Route
                     path="/add-food"
                     element={
-                      <ProtectedRoute allowedRoles={['Donor']}>
+                      <ProtectedRoute allowedRoles={['Donor', 'Receiver']}>
                         <AddFoodPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/request-food"
+                    element={
+                      <ProtectedRoute allowedRoles={['Donor', 'Receiver']}>
+                        <RequestFoodPage />
                       </ProtectedRoute>
                     }
                   />
@@ -84,6 +104,14 @@ export default function App() {
                     element={
                       <ProtectedRoute>
                         <HistoryPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/reports"
+                    element={
+                      <ProtectedRoute>
+                        <ReportsPage />
                       </ProtectedRoute>
                     }
                   />

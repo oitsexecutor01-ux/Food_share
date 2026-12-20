@@ -1,83 +1,64 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import {
-  AlertCircle,
-  Eye,
-  EyeOff,
-  Leaf,
-  Lock,
-  LogIn,
-  Mail,
-} from 'lucide-react';
-import PublicLayout from '../components/layout/PublicLayout';
-import FormInput from '../components/ui/FormInput';
+import { AlertCircle, Leaf } from 'lucide-react';
 import { getDashboardPath, useAuth } from '../context/contextHooks';
 import { getApiErrorMessage } from '../api/axiosClient';
 
 export default function LoginPage() {
-  const { login, sessionNotice, clearSessionNotice } = useAuth();
+  const {
+    loginWithGoogle,
+    enterGuestMode,
+    sessionNotice,
+    clearSessionNotice,
+  } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [formData, setFormData] = useState({ email: '', password: '' });
-  const [errors, setErrors] = useState({});
+  const [acceptedPolicy, setAcceptedPolicy] = useState(false);
+  const [policyError, setPolicyError] = useState('');
   const [apiError, setApiError] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
 
-  const validate = () => {
-    const nextErrors = {};
-    if (!formData.email.trim()) {
-      nextErrors.email = 'Email address is required.';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      nextErrors.email = 'Please enter a valid email address.';
-    }
-
-    if (!formData.password) {
-      nextErrors.password = 'Password is required.';
-    } else if (formData.password.length < 6) {
-      nextErrors.password = 'Password must be at least 6 characters.';
-    }
-
-    return nextErrors;
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const validationErrors = validate();
-    setErrors(validationErrors);
+  const handleGoogleLogin = async () => {
     setApiError('');
+    if (sessionNotice) clearSessionNotice();
 
-    if (Object.keys(validationErrors).length > 0) return;
+    if (!acceptedPolicy) {
+      setPolicyError('Please accept the Privacy & Policy to continue.');
+      return;
+    }
 
-    setSubmitting(true);
+    setGoogleSubmitting(true);
     try {
-      const data = await login({
-        email: formData.email.trim(),
-        password: formData.password,
-      });
+      const data = await loginWithGoogle();
       const redirectTo =
         location.state?.from || getDashboardPath(data?.user?.role);
       navigate(redirectTo, { replace: true });
     } catch (error) {
-      setApiError(getApiErrorMessage(error, 'Unable to sign in. Please try again.'));
+      if (error?.code === 'auth/popup-closed-by-user') {
+        setApiError('Google sign-in was cancelled.');
+      } else if (error?.code === 'auth/popup-blocked') {
+        setApiError(
+          'Popup was blocked by your browser. Please allow popups and try again.'
+        );
+      } else {
+        setApiError(
+          getApiErrorMessage(error, 'Unable to sign in with Google. Please try again.')
+        );
+      }
     } finally {
-      setSubmitting(false);
+      setGoogleSubmitting(false);
     }
   };
 
-  const handleChange = (field) => (e) => {
-    setFormData((prev) => ({ ...prev, [field]: e.target.value }));
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: '' }));
-    }
-    if (apiError) setApiError('');
-    if (sessionNotice) clearSessionNotice();
+  const handleSkipAsGuest = () => {
+    enterGuestMode();
+    navigate('/foods', { replace: true });
   };
 
   return (
-    <PublicLayout>
-      <section className="flex min-h-[calc(100vh-14rem)] items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-slate-50">
+      <main className="relative z-10 flex min-h-screen items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
         <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-sm animate-fade-up">
           <div className="text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600">
@@ -87,7 +68,7 @@ export default function LoginPage() {
               Welcome Back
             </h1>
             <p className="mt-1.5 text-sm text-slate-500">
-              Sign in to manage food donations and community pickups
+              Sign in with Google to donate or receive food on FoodShare
             </p>
           </div>
 
@@ -101,71 +82,70 @@ export default function LoginPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
-            <FormInput
-              id="login-email"
-              label="Email Address"
-              type="email"
-              required
-              icon={Mail}
-              value={formData.email}
-              onChange={handleChange('email')}
-              placeholder="you@example.com"
-              error={errors.email}
-            />
+          <div className="mt-6 space-y-4">
+            <button
+              type="button"
+              onClick={handleGoogleLogin}
+              disabled={googleSubmitting}
+              className="inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-semibold text-slate-800 shadow-xs transition-all hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.37 24 12 24Z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.37 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                />
+              </svg>
+              {googleSubmitting ? 'Connecting to Google...' : 'Continue with Google'}
+            </button>
 
             <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <label
-                  htmlFor="login-password"
-                  className="block text-sm font-semibold text-slate-700"
-                >
-                  Password <span className="text-red-500">*</span>
-                </label>
-              </div>
-              <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+              <label className="flex cursor-pointer items-start gap-2.5 text-xs text-slate-600">
                 <input
-                  id="login-password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={formData.password}
-                  onChange={handleChange('password')}
-                  placeholder="Enter your password"
-                  className={`w-full rounded-xl border bg-white py-2.5 pl-10 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 ${
-                    errors.password
-                      ? 'border-red-400 focus:border-red-500 focus:ring-red-100'
-                      : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-100'
-                  }`}
+                  type="checkbox"
+                  checked={acceptedPolicy}
+                  onChange={(e) => {
+                    setAcceptedPolicy(e.target.checked);
+                    if (policyError) setPolicyError('');
+                  }}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
-                </button>
-              </div>
-              {errors.password && (
+                <span>
+                  I agree to the{' '}
+                  <Link
+                    to="/privacy-policy"
+                    className="font-semibold text-emerald-600 underline hover:text-emerald-700"
+                  >
+                    Privacy &amp; Policy
+                  </Link>
+                </span>
+              </label>
+              {policyError && (
                 <p className="mt-1.5 text-xs font-medium text-red-600">
-                  {errors.password}
+                  {policyError}
                 </p>
               )}
             </div>
 
             <button
-              type="submit"
-              disabled={submitting}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+              type="button"
+              onClick={handleSkipAsGuest}
+              className="inline-flex w-full items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-5 py-2.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
             >
-              <LogIn className="h-4 w-4" />
-              {submitting ? 'Signing in...' : 'Login'}
+              Skip &amp; Browse Food as Guest →
             </button>
-          </form>
+          </div>
 
           <p className="mt-6 text-center text-sm text-slate-500">
             Don&apos;t have an account?{' '}
@@ -177,7 +157,7 @@ export default function LoginPage() {
             </Link>
           </p>
         </div>
-      </section>
-    </PublicLayout>
+      </main>
+    </div>
   );
 }

@@ -15,6 +15,7 @@ import {
 import DashboardLayout from '../components/layout/DashboardLayout';
 import PublicLayout from '../components/layout/PublicLayout';
 import FoodCard from '../components/ui/FoodCard';
+import LoginPromptModal from '../components/ui/LoginPromptModal';
 import { FOOD_CATEGORIES } from '../data/mockData';
 import {
   INDIAN_STATES,
@@ -55,6 +56,7 @@ export default function FoodListingPage() {
   } = useFood();
   const { user, isAuthenticated } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [showLoginModal, setShowLoginModal] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState(
     () => searchParams.get('search') || ''
@@ -300,7 +302,7 @@ export default function FoodListingPage() {
               </button>
             </div>
 
-            {user?.role === 'Donor' && (
+            {user?.role && user.role !== 'Admin' ? (
               <Link
                 to="/add-food"
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-emerald-700"
@@ -308,7 +310,16 @@ export default function FoodListingPage() {
                 <PlusCircle className="h-4 w-4" />
                 Donate Surplus Food
               </Link>
-            )}
+            ) : !user ? (
+              <button
+                type="button"
+                onClick={() => setShowLoginModal(true)}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-emerald-700"
+              >
+                <PlusCircle className="h-4 w-4" />
+                Donate Surplus Food
+              </button>
+            ) : null}
           </div>
         </div>
       </section>
@@ -626,6 +637,12 @@ export default function FoodListingPage() {
           </div>
         )}
       </section>
+      <LoginPromptModal
+        isOpen={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+        title="Login Required to Donate"
+        message="You are browsing as a Guest. Please sign in or create an account to donate surplus food."
+      />
     </PageLayout>
   );
 }

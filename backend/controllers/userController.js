@@ -206,8 +206,17 @@ export const removeSavedLocation = async (req, res, next) => {
 export const getDashboardStats = async (req, res, next) => {
   try {
     const { _id: userId, role } = req.user;
+    const requestedMode = req.query.mode;
+    const effectiveRole =
+      role === 'Admin'
+        ? 'Admin'
+        : requestedMode === 'receiver'
+          ? 'Receiver'
+          : requestedMode === 'donor'
+            ? 'Donor'
+            : role;
 
-    if (role === 'Donor') {
+    if (effectiveRole === 'Donor') {
       const [
         totalDonations,
         availableFood,
@@ -249,7 +258,7 @@ export const getDashboardStats = async (req, res, next) => {
       });
     }
 
-    if (role === 'Receiver') {
+    if (effectiveRole === 'Receiver') {
       const [
         totalRequests,
         acceptedRequests,
@@ -284,7 +293,7 @@ export const getDashboardStats = async (req, res, next) => {
       });
     }
 
-    if (role === 'Admin') {
+    if (effectiveRole === 'Admin') {
       const [
         totalUsers,
         totalDonors,
@@ -344,8 +353,17 @@ export const getDashboardStats = async (req, res, next) => {
 export const getDonationHistory = async (req, res, next) => {
   try {
     const { _id: userId, role } = req.user;
+    const requestedMode = req.query.mode;
+    const effectiveRole =
+      role === 'Admin'
+        ? 'Admin'
+        : requestedMode === 'receiver'
+          ? 'Receiver'
+          : requestedMode === 'donor'
+            ? 'Donor'
+            : role;
 
-    if (role === 'Donor') {
+    if (effectiveRole === 'Donor') {
       const [foods, requests] = await Promise.all([
         Food.find({ donor: userId }).sort({ createdAt: -1 }),
         FoodRequest.find({ donor: userId })
@@ -377,7 +395,7 @@ export const getDonationHistory = async (req, res, next) => {
       });
     }
 
-    if (role === 'Receiver') {
+    if (effectiveRole === 'Receiver') {
       const requests = await FoodRequest.find({ receiver: userId })
         .populate('food', 'name category unit pickupLocation expiryDate image status')
         .populate('donor', 'name organization phone email location')
@@ -444,12 +462,21 @@ export const getDonationHistory = async (req, res, next) => {
 export const getAnalyticsData = async (req, res, next) => {
   try {
     const { _id: userId, role } = req.user;
+    const requestedMode = req.query.mode;
+    const effectiveRole =
+      role === 'Admin'
+        ? 'Admin'
+        : requestedMode === 'receiver'
+          ? 'Receiver'
+          : requestedMode === 'donor'
+            ? 'Donor'
+            : role;
 
-    const foodFilter = role === 'Donor' ? { donor: userId } : {};
+    const foodFilter = effectiveRole === 'Donor' ? { donor: userId } : {};
     const requestFilter =
-      role === 'Donor'
+      effectiveRole === 'Donor'
         ? { donor: userId }
-        : role === 'Receiver'
+        : effectiveRole === 'Receiver'
           ? { receiver: userId }
           : {};
 

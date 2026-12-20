@@ -11,6 +11,11 @@ const authService = {
     return data;
   },
 
+  async googleAuth(idToken) {
+    const { data } = await axiosClient.post('/auth/google', { idToken });
+    return data;
+  },
+
   async getMe() {
     const { data } = await axiosClient.get('/auth/me');
     return data;

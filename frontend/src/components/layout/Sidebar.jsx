@@ -1,6 +1,8 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
+  BarChart3,
   Bell,
+  HandHeart,
   History,
   Home,
   LayoutDashboard,
@@ -23,10 +25,14 @@ export default function Sidebar({ isOpen, onClose }) {
       ? [{ label: 'Admin Dashboard', to: '/admin', icon: Shield }]
       : [{ label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard }]),
     { label: 'Food Listings', to: '/foods', icon: Utensils },
-    ...(user?.role === 'Donor'
-      ? [{ label: 'Add Food', to: '/add-food', icon: PlusCircle }]
+    ...(user?.role !== 'Admin'
+      ? [
+          { label: 'Add Food', to: '/add-food', icon: PlusCircle },
+          { label: 'Request Food', to: '/request-food', icon: HandHeart },
+        ]
       : []),
     { label: 'History', to: '/history', icon: History },
+    { label: 'Reports', to: '/reports', icon: BarChart3 },
     { label: 'Notifications', to: '/notifications', icon: Bell },
     { label: 'Profile', to: '/profile', icon: User },
   ];
@@ -102,12 +108,12 @@ export default function Sidebar({ isOpen, onClose }) {
           </p>
           <nav className="space-y-1.5">
             <Link
-              to="/"
+              to="/about"
               onClick={onClose}
               className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
             >
               <Home className="h-4 w-4 shrink-0" />
-              <span>Public Home</span>
+              <span>About Us</span>
             </Link>
             <button
               type="button"

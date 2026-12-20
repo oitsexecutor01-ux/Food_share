@@ -2,6 +2,7 @@ import express from 'express';
 import { body } from 'express-validator';
 import {
   getMe,
+  googleAuth,
   loginUser,
   registerUser,
 } from '../controllers/authController.js';
@@ -60,6 +61,19 @@ router.post(
   ],
   validateRequest,
   loginUser
+);
+
+router.post(
+  '/google',
+  authRateLimiter,
+  [
+    body('idToken')
+      .trim()
+      .notEmpty()
+      .withMessage('Firebase ID token is required.'),
+  ],
+  validateRequest,
+  googleAuth
 );
 
 router.get('/me', protect, getMe);

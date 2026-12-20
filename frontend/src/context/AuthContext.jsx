@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { signInWithPopup, signOut } from 'firebase/auth';
 import authService from '../api/authService';
+import { auth, googleProvider } from '../config/firebase';
 import {
   getApiErrorMessage,
   TOKEN_STORAGE_KEY,
@@ -9,6 +11,7 @@ import {
 import { AuthContext } from './contextHooks';
 
 const FOCUS_SYNC_COOLDOWN_MS = 3000;
+const GUEST_MODE_STORAGE_KEY = 'foodshare_guest_mode';
 
 function readStoredUser() {
   try {
@@ -22,6 +25,9 @@ function readStoredUser() {
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_STORAGE_KEY));
   const [user, setUser] = useState(() => readStoredUser());
+  const [isGuest, setIsGuest] = useState(
+    () => localStorage.getItem(GUEST_MODE_STORAGE_KEY) === 'true'
+  );
   const [authLoading, setAuthLoading] = useState(() =>
     Boolean(localStorage.getItem(TOKEN_STORAGE_KEY))
   );
@@ -31,9 +37,21 @@ export function AuthProvider({ children }) {
   const persistSession = useCallback((nextToken, nextUser) => {
     localStorage.setItem(TOKEN_STORAGE_KEY, nextToken);
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(nextUser));
+    localStorage.removeItem(GUEST_MODE_STORAGE_KEY);
     setToken(nextToken);
     setUser(nextUser);
+    setIsGuest(false);
     setSessionNotice('');
+  }, []);
+
+  const enterGuestMode = useCallback(() => {
+    localStorage.setItem(GUEST_MODE_STORAGE_KEY, 'true');
+    setIsGuest(true);
+  }, []);
+
+  const exitGuestMode = useCallback(() => {
+    localStorage.removeItem(GUEST_MODE_STORAGE_KEY);
+    setIsGuest(false);
   }, []);
 
   const clearSession = useCallback((notice = '') => {
@@ -136,7 +154,18 @@ export function AuthProvider({ children }) {
     return data;
   };
 
+  const loginWithGoogle = async () => {
+    const result = await signInWithPopup(auth, googleProvider);
+    const idToken = await result.user.getIdToken();
+    const data = await authService.googleAuth(idToken);
+    if (data?.token && data?.user) {
+      persistSession(data.token, data.user);
+    }
+    return data;
+  };
+
   const logout = useCallback(() => {
+    signOut(auth).catch(() => {});
     clearSession('');
   }, [clearSession]);
 
@@ -155,11 +184,15 @@ export function AuthProvider({ children }) {
         token,
         user,
         isAuthenticated: Boolean(token && user),
+        isGuest: Boolean(isGuest && !(token && user)),
+        enterGuestMode,
+        exitGuestMode,
         authLoading,
         sessionNotice,
         clearSessionNotice,
         register,
         login,
+        loginWithGoogle,
         logout,
         updateAuthUser,
         refreshUser: syncCurrentUser,

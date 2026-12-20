@@ -70,14 +70,19 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <a href="#how-it-works" className="transition-colors hover:text-emerald-600">
-                  How It Works
-                </a>
+                <Link to="/about" className="transition-colors hover:text-emerald-600">
+                  About Us
+                </Link>
               </li>
               <li>
-                <a href="#awareness" className="transition-colors hover:text-emerald-600">
+                <Link to="/about#how-it-works" className="transition-colors hover:text-emerald-600">
+                  How It Works
+                </Link>
+              </li>
+              <li>
+                <Link to="/about#awareness" className="transition-colors hover:text-emerald-600">
                   Food Waste Awareness
-                </a>
+                </Link>
               </li>
             </ul>
           </div>

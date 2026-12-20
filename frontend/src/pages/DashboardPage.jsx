@@ -4,10 +4,10 @@ import {
   Activity,
   AlertCircle,
   ArrowRight,
-  BarChart3,
   Check,
   CheckCircle2,
   Clock,
+  HandHeart,
   Leaf,
   Package,
   PlusCircle,
@@ -19,17 +19,20 @@ import {
 import DashboardLayout from '../components/layout/DashboardLayout';
 import StatCard from '../components/ui/StatCard';
 import StatusBadge from '../components/ui/StatusBadge';
-import AnalyticsCharts from '../components/ui/AnalyticsCharts';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import ReceiverNeedsSection from '../components/ui/ReceiverNeedsSection';
 import dashboardService from '../api/dashboardService';
 import foodService from '../api/foodService';
 import requestService from '../api/requestService';
+import receiverNeedService from '../api/receiverNeedService';
 import { getApiErrorMessage } from '../api/axiosClient';
 import { useAuth, useNotifications } from '../context/contextHooks';
 import {
   formatRelativeTime,
   normalizeFood,
 } from '../utils/formatters';
+
+const MODE_STORAGE_KEY = 'foodshare_dashboard_mode';
 
 const ACTIVITY_STYLE = {
   added: 'bg-emerald-100 text-emerald-700',
@@ -47,10 +50,10 @@ export default function DashboardPage() {
   const { fetchNotifications } = useNotifications();
 
   const [stats, setStats] = useState(null);
-  const [analytics, setAnalytics] = useState(null);
   const [recentActivities, setRecentActivities] = useState([]);
   const [donorFoods, setDonorFoods] = useState([]);
   const [requests, setRequests] = useState([]);
+  const [receiverNeeds, setReceiverNeeds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionBanner, setActionBanner] = useState('');
@@ -58,45 +61,55 @@ export default function DashboardPage() {
   const [busyRequestId, setBusyRequestId] = useState('');
   const [cancelTargetId, setCancelTargetId] = useState('');
   const [pickupPins, setPickupPins] = useState({});
+  const [activeMode, setActiveMode] = useState(() => {
+    const saved = localStorage.getItem(MODE_STORAGE_KEY);
+    if (saved === 'Donor' || saved === 'Receiver') return saved;
+    return user?.role === 'Receiver' ? 'Receiver' : 'Donor';
+  });
+
+  const handleModeSwitch = (nextMode) => {
+    setActiveMode(nextMode);
+    localStorage.setItem(MODE_STORAGE_KEY, nextMode);
+    setActionBanner('');
+    setActionError('');
+  };
 
   const loadDashboard = useCallback(async () => {
     if (!user || user.role === 'Admin') return;
     setLoading(true);
     setError('');
+    const modeParam = activeMode === 'Receiver' ? 'receiver' : 'donor';
+    const needScope = activeMode === 'Receiver' ? 'mine' : 'all';
     try {
-      const [statsRes, analyticsRes] = await Promise.all([
-        dashboardService.getStats(),
-        dashboardService.getAnalytics(),
+      const [statsRes, needsRes] = await Promise.all([
+        dashboardService.getStats(modeParam),
+        receiverNeedService.getNeeds({ scope: needScope }),
       ]);
       setStats(statsRes.stats || {});
       setRecentActivities(statsRes.recentActivities || []);
-      setAnalytics(analyticsRes.analytics || null);
+      setReceiverNeeds(needsRes.needs || []);
 
-      if (user.role === 'Donor') {
+      if (activeMode === 'Donor') {
         const [foodsRes, reqRes] = await Promise.all([
           foodService.getFoods({ donor: user._id, status: 'All', limit: 6 }),
           requestService.getReceivedRequests(),
         ]);
         setDonorFoods((foodsRes.foods || []).map(normalizeFood));
         setRequests(reqRes.requests || []);
-      } else if (user.role === 'Receiver') {
+      } else {
         const [reqRes, foodsRes] = await Promise.all([
           requestService.getMyRequests(),
           foodService.getFoods({ status: 'Available', limit: 5 }),
         ]);
         setRequests(reqRes.requests || []);
         setDonorFoods((foodsRes.foods || []).map(normalizeFood));
-      } else if (user.role === 'Admin') {
-        const foodsRes = await foodService.getFoods({ status: 'All', limit: 6 });
-        setDonorFoods((foodsRes.foods || []).map(normalizeFood));
-        setRequests([]);
       }
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load dashboard data.'));
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, activeMode]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -107,7 +120,7 @@ export default function DashboardPage() {
 
   const handleRequestStatus = async (requestId, nextStatus) => {
     const pin = pickupPins[requestId]?.trim();
-    if (nextStatus === 'Collected' && user?.role === 'Donor' && (!pin || pin.length !== 4)) {
+    if (nextStatus === 'Collected' && activeMode === 'Donor' && (!pin || pin.length !== 4)) {
       setActionError('Please enter the 4-digit Delivery OTP from the receiver.');
       return;
     }
@@ -164,7 +177,7 @@ export default function DashboardPage() {
   const renderStatCards = () => {
     if (!stats) return null;
 
-    if (user?.role === 'Donor') {
+    if (activeMode === 'Donor') {
       return (
         <div className="grid grid-cols-2 gap-3 sm:gap-5">
           <StatCard
@@ -200,7 +213,7 @@ export default function DashboardPage() {
       );
     }
 
-    if (user?.role === 'Receiver') {
+    if (activeMode === 'Receiver') {
       return (
         <div className="grid grid-cols-2 gap-3 sm:gap-5">
           <StatCard
@@ -296,8 +309,100 @@ export default function DashboardPage() {
   return (
     <DashboardLayout
       title="Dashboard"
-      subtitle={`Welcome back, ${user?.name || 'Member'} — ${user?.role} overview & analytics`}
+      subtitle={`Welcome back, ${user?.name || 'Member'} — ${
+        activeMode === 'Donor' ? 'Donate Food' : 'Receive Food'
+      } overview & analytics`}
     >
+      {/* Unique Mode Switcher Bar */}
+      <div className="mb-6 rounded-3xl border border-slate-200/80 bg-white/95 p-2 shadow-sm backdrop-blur-xs sm:p-2.5">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="grid flex-1 grid-cols-2 gap-2 sm:max-w-xl">
+            <button
+              type="button"
+              onClick={() => handleModeSwitch('Receiver')}
+              className={`group relative flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left transition-all duration-200 sm:px-4 sm:py-3 ${
+                activeMode === 'Receiver'
+                  ? 'bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow-md shadow-emerald-600/20'
+                  : 'bg-slate-50 text-slate-700 hover:bg-emerald-50/70 hover:text-emerald-800'
+              }`}
+            >
+              <span
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105 ${
+                  activeMode === 'Receiver'
+                    ? 'bg-white/20 text-white ring-1 ring-white/30'
+                    : 'bg-white text-emerald-600 shadow-xs ring-1 ring-slate-200/70'
+                }`}
+              >
+                <HandHeart className="h-5 w-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5 text-sm font-bold">
+                  <span className="truncate">Receive Food</span>
+                  {activeMode === 'Receiver' && (
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-200" />
+                  )}
+                </span>
+                <span
+                  className={`block truncate text-[11px] ${
+                    activeMode === 'Receiver' ? 'text-emerald-50' : 'text-slate-500'
+                  }`}
+                >
+                  Request &amp; track meals
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleModeSwitch('Donor')}
+              className={`group relative flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left transition-all duration-200 sm:px-4 sm:py-3 ${
+                activeMode === 'Donor'
+                  ? 'bg-gradient-to-r from-[#F94A0F] to-amber-500 text-white shadow-md shadow-orange-500/20'
+                  : 'bg-slate-50 text-slate-700 hover:bg-orange-50/70 hover:text-orange-700'
+              }`}
+            >
+              <span
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105 ${
+                  activeMode === 'Donor'
+                    ? 'bg-white/20 text-white ring-1 ring-white/30'
+                    : 'bg-white text-[#F94A0F] shadow-xs ring-1 ring-slate-200/70'
+                }`}
+              >
+                <Utensils className="h-5 w-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5 text-sm font-bold">
+                  <span className="truncate">Donate Food</span>
+                  {activeMode === 'Donor' && (
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-200" />
+                  )}
+                </span>
+                <span
+                  className={`block truncate text-[11px] ${
+                    activeMode === 'Donor' ? 'text-orange-50' : 'text-slate-500'
+                  }`}
+                >
+                  Share surplus food
+                </span>
+              </span>
+            </button>
+          </div>
+
+          <div className="hidden items-center gap-2 pr-1.5 md:flex">
+            <Link
+              to={activeMode === 'Donor' ? '/add-food' : '/request-food'}
+              className={`inline-flex items-center gap-1.5 rounded-2xl px-4 py-2.5 text-xs font-bold transition-all ${
+                activeMode === 'Donor'
+                  ? 'bg-orange-50 text-[#F94A0F] ring-1 ring-orange-200 hover:bg-orange-100'
+                  : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100'
+              }`}
+            >
+              <PlusCircle className="h-4 w-4" />
+              {activeMode === 'Donor' ? 'Post Surplus Food' : 'New Food Request'}
+            </Link>
+          </div>
+        </div>
+      </div>
       {actionBanner && (
         <div className="mb-6 flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800">
           <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
@@ -329,17 +434,17 @@ export default function DashboardPage() {
           {renderStatCards()}
 
           {/* Donor / Receiver Request Management Section */}
-          {(user?.role === 'Donor' || user?.role === 'Receiver') && (
+          {(activeMode === 'Donor' || activeMode === 'Receiver') && (
             <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-bold text-slate-900">
-                    {user.role === 'Donor'
+                    {activeMode === 'Donor'
                       ? 'Received Food Requests'
                       : 'My Food Requests'}
                   </h2>
                   <p className="text-xs text-slate-500">
-                    {user.role === 'Donor'
+                    {activeMode === 'Donor'
                       ? 'Review incoming pickup requests and confirm collection'
                       : 'Track approval and collection status for your requested meals'}
                   </p>
@@ -355,7 +460,7 @@ export default function DashboardPage() {
 
               {requests.length === 0 ? (
                 <div className="mt-5 rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8 text-center text-sm text-slate-500">
-                  {user.role === 'Donor'
+                  {activeMode === 'Donor'
                     ? 'No food requests received yet.'
                     : 'You have not requested any food listings yet.'}
                 </div>
@@ -364,7 +469,7 @@ export default function DashboardPage() {
                   {requests.slice(0, 6).map((reqItem) => {
                     const foodObj = reqItem.food;
                     const counterparty =
-                      user.role === 'Donor' ? reqItem.receiver : reqItem.donor;
+                      activeMode === 'Donor' ? reqItem.receiver : reqItem.donor;
                     const busy = busyRequestId === reqItem._id;
 
                     return (
@@ -387,7 +492,7 @@ export default function DashboardPage() {
                             <strong>
                               {reqItem.quantityRequested} {foodObj?.unit || 'units'}
                             </strong>{' '}
-                            • {user.role === 'Donor' ? 'Receiver' : 'Donor'}:{' '}
+                            • {activeMode === 'Donor' ? 'Receiver' : 'Donor'}:{' '}
                             {counterparty?.name || 'Member'}
                             {counterparty?.organization
                               ? ` (${counterparty.organization})`
@@ -401,7 +506,7 @@ export default function DashboardPage() {
                               {reqItem.message}
                             </p>
                           )}
-                          {user.role === 'Receiver' &&
+                          {activeMode === 'Receiver' &&
                             reqItem.status === 'Accepted' &&
                             reqItem.pickupCode && (
                               <p className="mt-1 inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
@@ -417,7 +522,7 @@ export default function DashboardPage() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
-                          {user.role === 'Donor' && reqItem.status === 'Pending' && (
+                          {activeMode === 'Donor' && reqItem.status === 'Pending' && (
                             <>
                               <button
                                 type="button"
@@ -444,7 +549,7 @@ export default function DashboardPage() {
                             </>
                           )}
 
-                          {user.role === 'Donor' && reqItem.status === 'Accepted' && (
+                          {activeMode === 'Donor' && reqItem.status === 'Accepted' && (
                             <div className="flex flex-wrap items-center gap-2">
                               <input
                                 type="text"
@@ -489,7 +594,7 @@ export default function DashboardPage() {
                             </span>
                           )}
 
-                          {user.role === 'Receiver' &&
+                          {activeMode === 'Receiver' &&
                             ['Pending', 'Accepted'].includes(reqItem.status) && (
                               <button
                                 type="button"
@@ -509,18 +614,22 @@ export default function DashboardPage() {
             </section>
           )}
 
-          {/* Reports & Analytics Charts */}
-          {analytics && (
-            <section className="mt-8 space-y-4">
-              <div className="flex items-center gap-2">
-                <BarChart3 className="h-5 w-5 text-emerald-600" />
-                <h2 className="text-lg font-bold text-slate-900">
-                  Reports & Analytics
-                </h2>
-              </div>
-              <AnalyticsCharts analytics={analytics} />
-            </section>
-          )}
+          {/* Direct Receiver Food Requests */}
+          <div className="mt-8">
+            <ReceiverNeedsSection
+              needs={receiverNeeds}
+              role={activeMode}
+              onUpdated={loadDashboard}
+              onSuccess={(msg) => {
+                setActionError('');
+                setActionBanner(msg);
+              }}
+              onError={(msg) => {
+                setActionBanner('');
+                setActionError(msg);
+              }}
+            />
+          </div>
 
           {/* Main Dashboard Grid */}
           <div className="mt-8 grid gap-6 lg:grid-cols-3">
@@ -529,12 +638,12 @@ export default function DashboardPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-bold text-slate-900">
-                    {user?.role === 'Donor'
+                    {activeMode === 'Donor'
                       ? 'Your Food Listings'
                       : 'Available Food Listings'}
                   </h2>
                   <p className="text-xs text-slate-500">
-                    {user?.role === 'Donor'
+                    {activeMode === 'Donor'
                       ? 'Manage your posted surplus food donations'
                       : 'Live surplus food entries from local donors'}
                   </p>
@@ -634,7 +743,7 @@ export default function DashboardPage() {
                 </div>
               )}
 
-              {user?.role === 'Donor' && (
+              {activeMode === 'Donor' && (
                 <div className="mt-6 border-t border-slate-100 pt-4">
                   <Link
                     to="/add-food"

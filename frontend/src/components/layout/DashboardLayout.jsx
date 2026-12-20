@@ -8,7 +8,11 @@ import { useAuth } from '../../context/contextHooks';
 
 export default function DashboardLayout({ title, subtitle, children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState('');
   const { user } = useAuth();
+
+  const showAvatarImage =
+    Boolean(user?.avatarUrl) && failedAvatarUrl !== user.avatarUrl;
 
   const fullName = user?.name || 'User';
   const initials = fullName
@@ -49,7 +53,7 @@ export default function DashboardLayout({ title, subtitle, children }) {
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <NotificationBell />
-            {user?.role === 'Donor' && (
+            {user?.role !== 'Admin' && (
               <Link
                 to="/add-food"
                 className="hidden items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 sm:inline-flex"
@@ -62,21 +66,23 @@ export default function DashboardLayout({ title, subtitle, children }) {
               to="/profile"
               className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-slate-50 p-1 transition-colors hover:border-emerald-300 hover:bg-emerald-50 sm:py-1 sm:pl-1 sm:pr-3"
             >
-              {user?.avatarUrl ? (
+              {showAvatarImage ? (
                 <img
                   src={user.avatarUrl}
                   alt={fullName}
-                  className="h-8 w-8 rounded-full object-cover"
+                  referrerPolicy="no-referrer"
+                  onError={() => setFailedAvatarUrl(user.avatarUrl)}
+                  className="h-8 w-8 shrink-0 rounded-full object-cover"
                 />
               ) : (
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">
                   {initials}
                 </span>
               )}
               <span className="hidden text-xs font-semibold text-slate-700 sm:inline">
                 {fullName}
               </span>
-              {user?.role && (
+              {user?.role === 'Admin' && (
                 <span className="hidden rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 md:inline">
                   {user.role}
                 </span>

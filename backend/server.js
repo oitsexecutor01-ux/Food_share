@@ -8,6 +8,7 @@ import foodRoutes from './routes/foodRoutes.js';
 import requestRoutes from './routes/requestRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import receiverNeedRoutes from './routes/receiverNeedRoutes.js';
 import {
   getAnalyticsData,
   getDashboardStats,
@@ -93,6 +94,7 @@ app.use('/api/foods', foodRoutes);
 app.use('/api/requests', requestRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/receiver-needs', receiverNeedRoutes);
 app.get('/api/dashboard/stats', protect, getDashboardStats);
 app.get('/api/dashboard/history', protect, getDonationHistory);
 app.get('/api/dashboard/analytics', protect, getAnalyticsData);

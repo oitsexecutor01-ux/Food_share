@@ -18,7 +18,7 @@ const router = express.Router();
 router.post(
   '/',
   protect,
-  authorize('Receiver'),
+  authorize('Donor', 'Receiver'),
   [
     body('foodId')
       .custom((value, { req }) => Boolean(value || req.body.food))
@@ -39,14 +39,14 @@ router.post(
   createFoodRequest
 );
 
-router.get('/my', protect, authorize('Receiver'), getMyRequests);
+router.get('/my', protect, authorize('Donor', 'Receiver'), getMyRequests);
 
-router.get('/received', protect, authorize('Donor'), getReceivedRequests);
+router.get('/received', protect, authorize('Donor', 'Receiver'), getReceivedRequests);
 
 router.put(
   '/:id/status',
   protect,
-  authorize('Donor', 'Admin'),
+  authorize('Donor', 'Receiver', 'Admin'),
   [
     param('id').isMongoId().withMessage('Invalid request ID format.'),
     body('status')
@@ -67,7 +67,7 @@ router.put(
 router.put(
   '/:id/cancel',
   protect,
-  authorize('Receiver', 'Admin'),
+  authorize('Donor', 'Receiver', 'Admin'),
   [param('id').isMongoId().withMessage('Invalid request ID format.')],
   validateRequest,
   cancelFoodRequest

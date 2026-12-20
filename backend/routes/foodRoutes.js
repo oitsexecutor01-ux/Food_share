@@ -38,7 +38,7 @@ router.get(
 router.post(
   '/',
   protect,
-  authorize('Donor'),
+  authorize('Donor', 'Receiver'),
   uploadSingleImage,
   [
     body('name').trim().notEmpty().withMessage('Food name is required.'),
@@ -79,7 +79,7 @@ router.post(
 router.put(
   '/:id',
   protect,
-  authorize('Donor', 'Admin'),
+  authorize('Donor', 'Receiver', 'Admin'),
   uploadSingleImage,
   [
     param('id').isMongoId().withMessage('Invalid food ID format.'),
@@ -130,7 +130,7 @@ router.put(
 router.delete(
   '/:id',
   protect,
-  authorize('Donor', 'Admin'),
+  authorize('Donor', 'Receiver', 'Admin'),
   [param('id').isMongoId().withMessage('Invalid food ID format.')],
   validateRequest,
   deleteFood

@@ -28,6 +28,7 @@ import PublicLayout from '../components/layout/PublicLayout';
 import StatusBadge from '../components/ui/StatusBadge';
 import ExpiryCountdown from '../components/ui/ExpiryCountdown';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import LoginPromptModal from '../components/ui/LoginPromptModal';
 import FormInput from '../components/ui/FormInput';
 
 const FoodMapView = lazy(() => import('../components/ui/FoodMapView'));
@@ -60,6 +61,7 @@ export default function FoodDetailsPage() {
   const [food, setFood] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [showLoginModal, setShowLoginModal] = useState(false);
 
   // Receiver request state
   const [quantityRequested, setQuantityRequested] = useState('1');
@@ -134,7 +136,9 @@ export default function FoodDetailsPage() {
   const isExpired = food?.status === 'Expired' || expiryInfo.isExpired;
 
   const canRequest =
-    user?.role === 'Receiver' &&
+    Boolean(user) &&
+    user.role !== 'Admin' &&
+    !isOwner &&
     food &&
     !isExpired &&
     ['Available', 'Requested'].includes(food.status) &&
@@ -305,7 +309,13 @@ export default function FoodDetailsPage() {
             Loading food listing details...
           </p>
         </div>
-      </PageLayout>
+        <LoginPromptModal
+        isOpen={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+        title="Login Required to Receive Food"
+        message="You are browsing as a Guest. Please sign in or create an account to request and receive this food."
+      />
+    </PageLayout>
     );
   }
 
@@ -328,7 +338,13 @@ export default function FoodDetailsPage() {
             Back to Food Listings
           </Link>
         </div>
-      </PageLayout>
+        <LoginPromptModal
+        isOpen={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+        title="Login Required to Receive Food"
+        message="You are browsing as a Guest. Please sign in or create an account to request and receive this food."
+      />
+    </PageLayout>
     );
   }
 
@@ -749,19 +765,19 @@ export default function FoodDetailsPage() {
                       Food Expired — Requests Disabled
                     </div>
                   ) : !isAuthenticated ? (
-                    <Link
-                      to="/login"
-                      state={{ from: `/foods/${food.id}` }}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+                    <button
+                      type="button"
+                      onClick={() => setShowLoginModal(true)}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700"
                     >
                       <HandHeart className="h-4 w-4" />
-                      Login as Receiver to Request Food
-                    </Link>
-                  ) : user?.role !== 'Receiver' ? (
+                      Request / Receive Food
+                    </button>
+                  ) : isOwner || user?.role === 'Admin' ? (
                     <div className="rounded-xl bg-slate-50 p-3.5 text-center text-xs font-medium text-slate-600">
                       {isOwner
                         ? 'You own this listing. Manage incoming requests in your Dashboard.'
-                        : 'Only Receiver accounts can submit food pickup requests.'}
+                        : 'Admin accounts cannot submit food pickup requests.'}
                     </div>
                   ) : existingRequest ? (
                     <div className="space-y-3">
@@ -957,6 +973,12 @@ export default function FoodDetailsPage() {
           </form>
         </div>
       )}
+      <LoginPromptModal
+        isOpen={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+        title="Login Required to Receive Food"
+        message="You are browsing as a Guest. Please sign in or create an account to request and receive this food."
+      />
     </PageLayout>
   );
 }

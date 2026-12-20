@@ -15,13 +15,16 @@ import StatCard from '../components/ui/StatCard';
 import StatusBadge from '../components/ui/StatusBadge';
 import AnalyticsCharts from '../components/ui/AnalyticsCharts';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import ReceiverNeedsSection from '../components/ui/ReceiverNeedsSection';
 import adminService from '../api/adminService';
 import dashboardService from '../api/dashboardService';
+import receiverNeedService from '../api/receiverNeedService';
 import { getApiErrorMessage } from '../api/axiosClient';
 import { formatDateTime } from '../utils/formatters';
 
 const TABS = [
   { id: 'overview', label: 'Overview & Analytics' },
+  { id: 'needs', label: 'Receiver Needs' },
   { id: 'users', label: 'Users (Donors & Receivers)' },
   { id: 'foods', label: 'Food Listings' },
   { id: 'requests', label: 'Request Monitor' },
@@ -36,6 +39,7 @@ export default function AdminDashboardPage() {
   const [foods, setFoods] = useState([]);
   const [requests, setRequests] = useState([]);
   const [reports, setReports] = useState([]);
+  const [receiverNeeds, setReceiverNeeds] = useState([]);
   const [userRoleFilter, setUserRoleFilter] = useState('All');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -49,7 +53,7 @@ export default function AdminDashboardPage() {
     setLoading(true);
     setError('');
     try {
-      const [ovRes, anRes, usersRes, foodsRes, reqRes, repRes] =
+      const [ovRes, anRes, usersRes, foodsRes, reqRes, repRes, needsRes] =
         await Promise.all([
           adminService.getOverview(),
           dashboardService.getAnalytics(),
@@ -57,6 +61,7 @@ export default function AdminDashboardPage() {
           adminService.getFoods(),
           adminService.getRequests(),
           adminService.getReports(),
+          receiverNeedService.getNeeds(),
         ]);
 
       setOverview(ovRes.overview || {});
@@ -65,6 +70,7 @@ export default function AdminDashboardPage() {
       setFoods(foodsRes.foods || []);
       setRequests(reqRes.requests || []);
       setReports(repRes.reports || []);
+      setReceiverNeeds(needsRes.needs || []);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load admin management data.'));
     } finally {
@@ -183,6 +189,19 @@ export default function AdminDashboardPage() {
             }`}
           >
             {tab.label}
+            {tab.id === 'needs' &&
+              receiverNeeds.filter((n) => n.status === 'PendingApproval').length > 0 && (
+                <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  {receiverNeeds.filter((n) => n.status === 'PendingApproval').length} Pending
+                </span>
+              )}
+            {tab.id === 'needs' &&
+              receiverNeeds.filter((n) => n.status === 'PendingApproval').length === 0 &&
+              receiverNeeds.filter((n) => n.status === 'Open').length > 0 && (
+                <span className="ml-1.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                  {receiverNeeds.filter((n) => n.status === 'Open').length}
+                </span>
+              )}
             {tab.id === 'reports' && overview?.openReports > 0 && (
               <span className="ml-1.5 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] text-white">
                 {overview.openReports}
@@ -237,6 +256,22 @@ export default function AdminDashboardPage() {
 
               <AnalyticsCharts analytics={analytics} />
             </div>
+          )}
+
+          {activeTab === 'needs' && (
+            <ReceiverNeedsSection
+              needs={receiverNeeds}
+              role="Admin"
+              onUpdated={loadAdminData}
+              onSuccess={(msg) => {
+                setError('');
+                setBanner(msg);
+              }}
+              onError={(msg) => {
+                setBanner('');
+                setError(msg);
+              }}
+            />
           )}
 
           {activeTab === 'users' && (

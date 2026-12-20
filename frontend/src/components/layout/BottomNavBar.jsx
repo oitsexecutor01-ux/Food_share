@@ -1,18 +1,11 @@
 import { NavLink } from 'react-router-dom';
-import { History, Home, LayoutDashboard, Search, User } from 'lucide-react';
+import { History, LayoutDashboard, Search, User } from 'lucide-react';
 import { getDashboardPath, useAuth } from '../../context/contextHooks';
 
 export default function BottomNavBar() {
   const { isAuthenticated, user } = useAuth();
 
   const navItems = [
-    {
-      label: 'Home',
-      to: '/',
-      end: true,
-      icon: Home,
-      activeClass: 'bg-[#FFEAE0] text-[#F94A0F]',
-    },
     {
       label: 'Dashboard',
       to: isAuthenticated ? getDashboardPath(user?.role) : '/login',
