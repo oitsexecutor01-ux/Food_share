@@ -32,6 +32,7 @@ export default function ProfilePage() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
+  const [editingSection, setEditingSection] = useState(null);
   const [saving, setSaving] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [savedBanner, setSavedBanner] = useState('');
@@ -108,7 +109,26 @@ export default function ProfilePage() {
     setErrors({});
     setApiError('');
     setSavedBanner('');
+    setEditingSection(null);
     setIsEditing(true);
+  };
+
+  const startSectionEditing = (section) => {
+    setDraft({
+      name: profile?.name || '',
+      organization: profile?.organization || '',
+      email: profile?.email || '',
+      phone: profile?.phone || '',
+      location: profile?.location || '',
+      bio: profile?.bio || '',
+      avatarUrl: profile?.avatarUrl || '',
+      avatarFile: null,
+    });
+    setErrors({});
+    setApiError('');
+    setSavedBanner('');
+    setIsEditing(false);
+    setEditingSection(section);
   };
 
   const handleAvatarChange = async (e) => {
@@ -167,7 +187,9 @@ export default function ProfilePage() {
     if (!draft.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email)) {
       nextErrors.email = 'Valid email address is required.';
     }
-    if (!draft.phone.trim()) nextErrors.phone = 'Phone number is required.';
+    if (editingSection === 'contact' && !draft.phone.trim()) {
+      nextErrors.phone = 'Phone number is required.';
+    }
 
     setErrors(nextErrors);
     setApiError('');
@@ -202,6 +224,7 @@ export default function ProfilePage() {
         updateAuthUser(res.user);
       }
       setIsEditing(false);
+      setEditingSection(null);
       setSavedBanner('Profile updated successfully.');
     } catch (err) {
       setApiError(getApiErrorMessage(err, 'Failed to update profile.'));
@@ -557,61 +580,185 @@ export default function ProfilePage() {
             ) : (
               <div className="grid gap-6 md:grid-cols-2">
                 <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-                  <h3 className="text-base font-bold text-slate-900">
-                    User Details
-                  </h3>
-                  <dl className="mt-4 space-y-4 text-sm">
-                    <div>
-                      <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                        Organization
-                      </dt>
-                      <dd className="mt-1 font-medium text-slate-800">
-                        {profile?.organization || 'Not specified'}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                        Member Since
-                      </dt>
-                      <dd className="mt-1 font-medium text-slate-800">
-                        {formatDate(profile?.createdAt)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                        About
-                      </dt>
-                      <dd className="mt-1 leading-relaxed text-slate-600">
-                        {profile?.bio || 'No bio added yet.'}
-                      </dd>
-                    </div>
-                  </dl>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-base font-bold text-slate-900">
+                      User Details
+                    </h3>
+                    {editingSection !== 'details' && (
+                      <button
+                        type="button"
+                        onClick={() => startSectionEditing('details')}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                        Edit
+                      </button>
+                    )}
+                  </div>
+
+                  {editingSection === 'details' ? (
+                    <form onSubmit={handleSave} noValidate className="mt-4 space-y-4">
+                      <FormInput
+                        id="inline-name"
+                        label="Full Name"
+                        required
+                        icon={User}
+                        value={draft.name}
+                        onChange={handleField('name')}
+                        error={errors.name}
+                      />
+                      <FormInput
+                        id="inline-org"
+                        label="Organization / Kitchen"
+                        icon={Building2}
+                        placeholder="e.g., Community Kitchen"
+                        value={draft.organization}
+                        onChange={handleField('organization')}
+                      />
+                      <FormInput
+                        id="inline-bio"
+                        label="About"
+                        as="textarea"
+                        rows={3}
+                        placeholder="Tell donors or receivers about yourself..."
+                        value={draft.bio}
+                        onChange={handleField('bio')}
+                      />
+                      <div className="flex justify-end gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setEditingSection(null)}
+                          className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={saving}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                        >
+                          <Save className="h-3.5 w-3.5" />
+                          {saving ? 'Saving...' : 'Save'}
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <dl className="mt-4 space-y-4 text-sm">
+                      <div>
+                        <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                          Organization
+                        </dt>
+                        <dd className="mt-1 font-medium text-slate-800">
+                          {profile?.organization || 'Not specified'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                          Member Since
+                        </dt>
+                        <dd className="mt-1 font-medium text-slate-800">
+                          {formatDate(profile?.createdAt)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                          About
+                        </dt>
+                        <dd className="mt-1 leading-relaxed text-slate-600">
+                          {profile?.bio || 'No bio added yet.'}
+                        </dd>
+                      </div>
+                    </dl>
+                  )}
                 </div>
 
                 <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-                  <h3 className="text-base font-bold text-slate-900">
-                    Contact Information
-                  </h3>
-                  <div className="mt-4 space-y-3.5 text-sm">
-                    <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3.5">
-                      <Mail className="h-4 w-4 shrink-0 text-emerald-600" />
-                      <span className="truncate font-medium text-slate-700">
-                        {profile?.email}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3.5">
-                      <Phone className="h-4 w-4 shrink-0 text-emerald-600" />
-                      <span className="font-medium text-slate-700">
-                        {profile?.phone}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3.5">
-                      <MapPin className="h-4 w-4 shrink-0 text-emerald-600" />
-                      <span className="font-medium text-slate-700">
-                        {profile?.location || 'Location not set'}
-                      </span>
-                    </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-base font-bold text-slate-900">
+                      Contact Information
+                    </h3>
+                    {editingSection !== 'contact' && (
+                      <button
+                        type="button"
+                        onClick={() => startSectionEditing('contact')}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                        Edit
+                      </button>
+                    )}
                   </div>
+
+                  {editingSection === 'contact' ? (
+                    <form onSubmit={handleSave} noValidate className="mt-4 space-y-4">
+                      <FormInput
+                        id="inline-email"
+                        label="Email Address"
+                        type="email"
+                        required
+                        icon={Mail}
+                        value={draft.email}
+                        onChange={handleField('email')}
+                        error={errors.email}
+                      />
+                      <FormInput
+                        id="inline-phone"
+                        label="Phone Number"
+                        required
+                        icon={Phone}
+                        placeholder="+91 98765 43210"
+                        value={draft.phone}
+                        onChange={handleField('phone')}
+                        error={errors.phone}
+                      />
+                      <FormInput
+                        id="inline-location"
+                        label="City / Area"
+                        icon={MapPin}
+                        placeholder="e.g., Salem, Tamil Nadu"
+                        value={draft.location}
+                        onChange={handleField('location')}
+                      />
+                      <div className="flex justify-end gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setEditingSection(null)}
+                          className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={saving}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                        >
+                          <Save className="h-3.5 w-3.5" />
+                          {saving ? 'Saving...' : 'Save'}
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="mt-4 space-y-3.5 text-sm">
+                      <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3.5">
+                        <Mail className="h-4 w-4 shrink-0 text-emerald-600" />
+                        <span className="truncate font-medium text-slate-700">
+                          {profile?.email}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3.5">
+                        <Phone className="h-4 w-4 shrink-0 text-emerald-600" />
+                        <span className="font-medium text-slate-700">
+                          {profile?.phone || 'Phone number not set'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-3.5">
+                        <MapPin className="h-4 w-4 shrink-0 text-emerald-600" />
+                        <span className="font-medium text-slate-700">
+                          {profile?.location || 'Location not set'}
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
